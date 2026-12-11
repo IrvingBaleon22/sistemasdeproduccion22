@@ -1,0 +1,901 @@
+{% extends 'sistema_almacen/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<style>
+  /* Additional styles for existencias page - Enhanced UI */
+  .existencias-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #3b82f6 100%);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    color: white;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  }
+  
+  .existencias-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  
+  .existencias-header h1 i {
+    font-size: 1.75rem;
+  }
+  
+  .existencias-header .header-stats {
+    display: flex;
+    gap: 2rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255,255,255,0.2);
+  }
+  
+  .existencias-header .stat-item {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .existencias-header .stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  
+  .existencias-header .stat-label {
+    font-size: 0.75rem;
+    opacity: 0.85;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .toolbar-card {
+    background: white;
+    border-radius: 1rem;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  
+  .toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  
+  .toolbar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  
+  .file-input-wrapper {
+    position: relative;
+    overflow: hidden;
+    display: inline-block;
+    cursor: pointer;
+  }
+  
+  .file-input-wrapper .btn {
+    cursor: pointer;
+    pointer-events: none;
+  }
+  
+  .file-input-wrapper input[type=file] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    cursor: pointer;
+    height: 100%;
+    width: 100%;
+    font-size: 100px;
+  }
+  
+  .archivo-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    border-radius: 0.75rem;
+    color: #065f46;
+  }
+  
+  .archivo-info i {
+    font-size: 1.25rem;
+  }
+  
+  .archivo-info .filename {
+    font-weight: 600;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .btn-remove {
+    background: none;
+    border: none;
+    color: #dc2626;
+    cursor: pointer;
+    font-size: 1.25rem;
+    padding: 0;
+    line-height: 1;
+    transition: transform 0.2s;
+  }
+  
+  .btn-remove:hover {
+    transform: scale(1.2);
+  }
+  
+  /* Table Container with horizontal scroll */
+  .table-container {
+    background: white;
+    border-radius: 1rem;
+    overflow: hidden;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  }
+  
+  .table-scroll-wrapper {
+    overflow-x: auto;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+  
+  .table-scroll-wrapper::-webkit-scrollbar {
+    height: 10px;
+    width: 10px;
+  }
+  
+  .table-scroll-wrapper::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 5px;
+  }
+  
+  .table-scroll-wrapper::-webkit-scrollbar-thumb {
+    background: linear-gradient(#64748b, #475569);
+    border-radius: 5px;
+  }
+  
+  .table-scroll-wrapper::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(#475569, #334155);
+  }
+  
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    min-width: 1000px; /* Ensure minimum width */
+  }
+  
+  .data-table thead th {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    color: white;
+    padding: 1rem 0.75rem;
+    text-align: left;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.2);
+  }
+  
+  .data-table thead th:first-child {
+    border-top-left-radius: 0;
+    left: 0;
+    z-index: 20;
+  }
+  
+  .data-table thead th:last-child {
+    border-top-right-radius: 0;
+  }
+  
+  .data-table tbody tr {
+    transition: all 0.2s;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  
+  .data-table tbody tr:hover {
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.08) 0%, rgba(59, 130, 246, 0.02) 100%);
+  }
+  
+  .data-table tbody tr:hover td:first-child {
+    position: sticky;
+    left: 0;
+    background: inherit;
+    z-index: 15;
+  }
+  
+  .data-table td {
+    padding: 0.75rem;
+    vertical-align: middle;
+    color: #334155;
+    background: white;
+  }
+  
+  .data-table td:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+    z-index: 5;
+    box-shadow: 2px 0 5px -2px rgba(0, 0, 0, 0.1);
+  }
+  
+  /* Column-specific styling */
+  .col-grupo {
+    min-width: 100px;
+    max-width: 120px;
+  }
+  
+  .col-linea {
+    min-width: 60px;
+    max-width: 80px;
+    text-align: center;
+  }
+  
+  .col-clave {
+    min-width: 90px;
+    max-width: 100px;
+  }
+  
+  .col-articulo {
+    min-width: 200px;
+    max-width: 280px;
+  }
+  
+  .col-nombre {
+    min-width: 150px;
+    max-width: 200px;
+  }
+  
+  .col-lotes {
+    min-width: 120px;
+    max-width: 150px;
+  }
+  
+  .col-caducidad {
+    min-width: 130px;
+    max-width: 150px;
+  }
+  
+  .col-existencia {
+    min-width: 100px;
+    max-width: 120px;
+  }
+  
+  .col-almacen {
+    min-width: 80px;
+    max-width: 100px;
+    text-align: center;
+  }
+  
+  /* Text truncation with tooltip */
+  .text-truncate {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  
+  .text-truncate:hover {
+    overflow: visible;
+    white-space: normal;
+    word-break: break-word;
+  }
+  
+  /* Input cell styling - Enhanced */
+  .input-cell {
+    padding: 0.25rem 0.5rem !important;
+    background: #f8fafc;
+  }
+  
+  .input-cell input {
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 0.5rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    background: white;
+  }
+  
+  .input-cell input:hover {
+    border-color: #cbd5e1;
+  }
+  
+  .input-cell input:focus {
+    border-color: #3b82f6;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    background: white;
+    transform: scale(1.02);
+  }
+  
+  .input-cell input[type="date"] {
+    min-width: 120px;
+    cursor: pointer;
+  }
+  
+  .input-cell input[type="number"] {
+    min-width: 70px;
+    text-align: right;
+  }
+  
+  .input-cell input[type="text"] {
+    min-width: 100px;
+  }
+  
+  /* Badge styling */
+  .badge-grupo {
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: white;
+    padding: 0.35em 0.65em;
+    border-radius: 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  
+  .badge-almacen {
+    background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+    color: white;
+    padding: 0.35em 0.65em;
+    border-radius: 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+  
+  .badge-linea {
+    background: #f1f5f9;
+    color: #334155;
+    padding: 0.35em 0.65em;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+  
+  /* Code styling for clave */
+  .code-clave {
+    background: #f1f5f9;
+    color: #1e293b;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    font-family: 'Courier New', monospace;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  
+  /* Empty state - Enhanced */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #64748b;
+  }
+  
+  .empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  
+  .empty-state h5 {
+    color: #334155;
+    font-weight: 700;
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+  
+  /* Search box */
+  .search-box {
+    position: relative;
+    min-width: 250px;
+  }
+  
+  .search-box input {
+    width: 100%;
+    padding: 0.625rem 1rem 0.625rem 2.75rem;
+    border: 2px solid #e2e8f0;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    transition: all 0.2s;
+  }
+  
+  .search-box input:focus {
+    border-color: #3b82f6;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  }
+  
+  .search-box i {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+  }
+  
+  /* Row count indicator */
+  .row-count {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: #f1f5f9;
+    border-radius: 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: #64748b;
+  }
+  
+  .row-count i {
+    color: #3b82f6;
+  }
+  
+  /* Toast */
+  .toast-container {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 1050;
+  }
+  
+  .toast {
+    border-radius: 0.75rem;
+    border: none;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  }
+  
+  .toast.success {
+    background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+    color: #065f46;
+  }
+  
+  .toast.error {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #991b1b;
+  }
+  
+  /* Responsive */
+  @media (max-width: 768px) {
+    .existencias-header .header-stats {
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    
+    .toolbar-card {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    
+    .toolbar-left, .toolbar-right {
+      width: 100%;
+      justify-content: center;
+    }
+    
+    .search-box {
+      width: 100%;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-boxes-stacked"></i> Existencias PEPS
+{% endblock %}
+
+{% block breadcrumb %}Existencias{% endblock %}
+
+{% block content %}
+<div class="existencias-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+  <h1>
+    <i class="fas fa-boxes-stacked"></i>
+    Microsip Existencias PEPS
+  </h1>
+  <a href="{% url 'aprovisionamiento_materiales:index' %}" class="btn btn-warning fw-bold shadow-sm">
+    <i class="fas fa-dolly me-2"></i> Aprovisionar materiales
+  </a>
+</div>
+
+<div class="toolbar-card">
+  <a href="{% url 'aprovisionamiento_materiales:index' %}" class="btn btn-success fw-semibold">
+    <i class="fas fa-box-open me-2"></i> Ir a Aprovisionamiento
+  </a>
+  <label for="archivoInput" class="btn btn-primary" style="cursor: pointer; margin-bottom: 0;">
+    <i class="fas fa-file-excel me-2"></i>
+    <span>Cargar Excel</span>
+  </label>
+  <input type="file" id="archivoInput" accept=".xlsx,.xls,.csv" onchange="cargarArchivo()" style="display: none;">
+  
+  <div id="archivoInfo" class="archivo-info" style="display: none;">
+    <i class="fas fa-file-excel"></i>
+    <span class="filename" id="archivoNombre"></span>
+    <button class="btn-remove" onclick="eliminarArchivo()" title="Eliminar">
+      <i class="fas fa-times-circle"></i>
+    </button>
+  </div>
+
+  <button class="btn btn-danger" onclick="limpiarLista()">
+    <i class="fas fa-trash-alt me-2"></i>
+    Limpiar Lista de Lotes
+  </button>
+  
+  <div class="search-box">
+    <i class="fas fa-search"></i>
+    <input type="text" id="busqueda" placeholder="Buscar en la tabla..." onkeyup="filtrarTabla()">
+  </div>
+</div>
+
+<div id="avisoCatalogo" class="alert alert-success" style="display:none; margin: 0 0 16px 0;"></div>
+
+<div class="table-container">
+  <div class="table-scroll-wrapper">
+    <table class="data-table" id="existenciasTable">
+      <thead>
+        <tr>
+          <th class="col-grupo"><i class="fas fa-layer-group me-1"></i>Grupo</th>
+          <th class="col-linea"><i class="fas fa-list-ol me-1"></i>Línea</th>
+          <th class="col-clave"><i class="fas fa-key me-1"></i>Clave</th>
+          <th class="col-nombre"><i class="fas fa-tag me-1"></i>Nombre Artículo</th>
+          <th class="col-lotes"><i class="fas fa-barcode me-1"></i>Lotes</th>
+          <th class="col-caducidad"><i class="fas fa-calendar-alt me-1"></i>Caducidad</th>
+          <th class="col-existencia"><i class="fas fa-cubes me-1"></i>Existencia</th>
+          <th class="col-almacen"><i class="fas fa-warehouse me-1"></i>Almacén</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        {% for lote in lotes %}
+        <tr>
+          <td><span class="badge-grupo">{{ lote.articulo.get_grupo_display }}</span></td>
+          <td><span class="badge-linea">—</span></td>
+          <td><span class="code-clave">{{ lote.articulo.clave }}</span></td>
+          <td><span class="text-truncate" title="{{ lote.articulo.descripcion }}">{{ lote.articulo.descripcion }}</span></td>
+          <td>{{ lote.numero_lote }}</td>
+          <td>{{ lote.fecha_caducidad|date:"d/M/Y"|default:"—" }}</td>
+          <td><strong>{{ lote.existencia|floatformat:3 }}</strong></td>
+          <td><span class="badge-almacen">{{ lote.almacen|default:"Almacén EEP Tecomitl" }}</span></td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <i class="fas fa-file-upload"></i>
+              <h5>No hay existencias cargadas</h5>
+              <p>Carga el archivo de Microsip para comenzar a gestionar existencias PEPS</p>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+function showToast(message, type) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.className = 'toast ' + type;
+  toast.style.display = 'block';
+  
+  // Create toast element with Bootstrap
+  const toastEl = document.createElement('div');
+  toastEl.className = `toast show align-items-center text-white bg-${type === 'success' ? 'success' : 'danger'}`;
+  toastEl.setAttribute('role', 'alert');
+  toastEl.setAttribute('aria-live', 'assertive');
+  toastEl.setAttribute('aria-atomic', 'true');
+  toastEl.innerHTML = `
+    <div class="d-flex">
+      <div class="toast-body">
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+        ${message}
+      </div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  `;
+  
+  // Find or create toast container
+  let container = document.querySelector('.toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.className = 'toast-container';
+    document.body.appendChild(container);
+  }
+  container.appendChild(toastEl);
+  
+  // Auto remove after 3 seconds
+  setTimeout(() => {
+    toastEl.remove();
+  }, 3000);
+}
+
+// Las existencias persistentes se cargan desde la base de datos del servidor.
+function cargarArchivo() {
+  const input = document.getElementById('archivoInput');
+  if (input.files && input.files[0]) {
+    const archivo = input.files[0];
+    document.getElementById('archivoNombre').textContent = archivo.name;
+    document.getElementById('archivoInfo').style.display = 'flex';
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, {type: 'array'});
+      const firstSheet = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheet];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1});
+      
+      if (jsonData.length > 0) {
+        // Save to localStorage
+        localStorage.setItem('existenciasData', JSON.stringify(jsonData));
+        localStorage.setItem('existenciasArchivo', archivo.name);
+        
+        mostrarDatosEnTabla(jsonData);
+        showToast('Archivo ' + archivo.name + ' cargado correctamente', 'success');
+      } else {
+        showToast('El archivo está vacío', 'error');
+      }
+    };
+    reader.readAsArrayBuffer(archivo);
+  }
+}
+
+function mostrarDatosEnTabla(data) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  
+  if (data.length < 2) {
+    // Update colspan for empty state
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="8">
+          <div class="empty-state">
+            <i class="fas fa-file-excel"></i>
+            <h5>El archivo no contiene suficientes datos</h5>
+            <p>Carga un archivo Excel con datos válidos</p>
+          </div>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+  
+  // Get header row to map columns dynamically
+  const headers = data[0].map(h => String(h).toLowerCase().trim());
+  
+  // Find column indices based on header names - more flexible matching
+  const colIndices = {
+    grupo: headers.findIndex(h => h.includes('grup') || h.includes('group')),
+    linea: headers.findIndex(h => h.includes('lín') || h.includes('linea') || h.includes('line') || h === 'línea'),
+    clave: headers.findIndex(h => h.includes('clav') || h.includes('key') || h.includes('code') || h.includes('clavearticulo')),
+    articulo: headers.findIndex(h => h.includes('artíc') || h.includes('artic') || h.includes('producto')),
+    nombreArticulo: headers.findIndex(h => (h.includes('nom') && h.includes('art')) || h.includes('descrip') || h.includes('nombre')),
+    lotes: headers.findIndex(h => h.includes('lot') || h.includes('batch') || h.includes('lote')),
+    caducidad: headers.findIndex(h => h.includes('caduc') || h.includes('venci') || h.includes('expir') || h.includes('fecha')),
+    existencia: headers.findIndex(h => h.includes('exis') || h.includes('stock') || h.includes('cantidad') || h.includes('qty') || h.includes('existencia')),
+    almacen: headers.findIndex(h => h.includes('almac') || h.includes('ware') || h.includes('alm') || h.includes('almacen')),
+  };
+  
+  // Debug: log the headers and indices
+  console.log('Headers:', headers);
+  console.log('Column Indices:', colIndices);
+  
+  // Fallback to index-based mapping if headers not found
+  const useIndexFallback = colIndices.clave === -1;
+  
+  // Skip header row if exists, start from row 1
+  const startRow = 1;
+  
+  let hasValidData = false;
+  // Artículos detectados en el archivo, para darlos de alta automáticamente
+  let filasParaCatalogo = [];
+  
+  for (let i = startRow; i < data.length; i++) {
+    const row = data[i];
+    if (!row || row.length === 0) continue;
+    
+    // Get values using header-based indices or fallback to index-based
+    // Each column has its own fallback to handle missing headers
+    const getValue = (idx, fallbackIdx) => {
+      if (idx >= 0 && idx < row.length && row[idx] !== undefined && row[idx] !== null && row[idx] !== '') {
+        return row[idx];
+      }
+      // Use fallback index if available
+      return fallbackIdx >= 0 && fallbackIdx < row.length ? row[fallbackIdx] : '';
+    };
+    
+    const grupo = getValue(colIndices.grupo, 0);
+    const linea = getValue(colIndices.linea, 1);
+    const clave = getValue(colIndices.clave, 2);
+    const nombreArticulo = getValue(colIndices.nombreArticulo, 3);
+    const lotes = getValue(colIndices.lotes, 4);
+    const caducidad = getValue(colIndices.caducidad, 5);
+    const existencia = getValue(colIndices.existencia, 6);
+    const almacen = getValue(colIndices.almacen, 7);
+    
+    // Skip empty rows
+    if (!clave) continue;
+
+    // Format caducidad date before sending the row to the server.
+    let caducidadValue = '';
+    if (caducidad) {
+      try {
+        if (typeof caducidad === 'number') {
+          const excelDate = new Date(Math.round((caducidad - 25569) * 86400 * 1000));
+          caducidadValue = excelDate.toISOString().split('T')[0];
+        } else {
+          caducidadValue = String(caducidad).split('T')[0];
+        }
+      } catch (e) {
+        caducidadValue = String(caducidad);
+      }
+    }
+
+    // Se acumulan las filas válidas para darlas de alta y conservar el lote.
+    filasParaCatalogo.push({
+      clave: String(clave).trim(),
+      descripcion: String(nombreArticulo || '').trim(),
+      grupo: String(grupo || '').trim(),
+      linea: String(linea || '').trim(),
+      existencia: existencia,
+      lotes: String(lotes || '').trim(),
+      caducidad: caducidadValue,
+      almacen: String(almacen || '').trim()
+    });
+    
+    hasValidData = true;
+    const tr = document.createElement('tr');
+    
+    // Format existencia value
+    const existenciaValue = existencia ? parseFloat(existencia) : 0;
+    
+    tr.innerHTML = `
+      <td><span class="badge-grupo">${grupo}</span></td>
+      <td><span class="badge-linea">${linea}</span></td>
+      <td><span class="code-clave">${clave}</span></td>
+      <td><span class="text-truncate" title="${nombreArticulo}">${nombreArticulo}</span></td>
+      <td class="input-cell"><input type="text" value="${lotes}"></td>
+      <td class="input-cell"><input type="date" value="${caducidadValue}"></td>
+      <td class="input-cell"><input type="number" value="${existenciaValue}" step="0.001"></td>
+      <td><span class="badge-almacen">${almacen}</span></td>
+    `;
+    tbody.appendChild(tr);
+  }
+  
+  if (!hasValidData) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="9">
+          <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h5>No hay datos válidos en el archivo</h5>
+            <p>Verifica que el formato del archivo sea correcto</p>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
+
+  // Alta automática en el catálogo de artículos
+  if (filasParaCatalogo.length > 0) {
+    sincronizarCatalogo(filasParaCatalogo);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Da de alta en el catálogo los artículos del archivo de lotes, para que en
+// Alta de Productos solo se capturen las especificaciones de los PT.
+// ---------------------------------------------------------------------------
+function sincronizarCatalogo(filas) {
+  fetch('/aprovisionamiento_materiales/sincronizar-articulos/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCookieExistencias('csrftoken')
+    },
+    body: JSON.stringify({ articulos: filas })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (!data.success) {
+      showToast(data.error || 'No se pudieron guardar los artículos', 'error');
+      return;
+    }
+    showToast('Catálogo actualizado: ' + data.message, 'success');
+
+    const aviso = document.getElementById('avisoCatalogo');
+    if (aviso) {
+      let html = '<i class="fas fa-check-circle me-1"></i> ' +
+                 data.creados + ' artículos nuevos y ' + data.actualizados +
+                 ' actualizados desde el archivo.';
+      if (data.total_sin_especificacion > 0) {
+        html += '<br><i class="fas fa-triangle-exclamation me-1"></i> ' +
+                data.total_sin_especificacion +
+                ' productos PT sin especificación: <strong>' +
+                data.sin_especificacion.join(', ') + '</strong>';
+      }
+      aviso.innerHTML = html;
+      aviso.style.display = 'block';
+    }
+  })
+  .catch(() => showToast('Error de conexión al guardar los artículos', 'error'));
+}
+
+function getCookieExistencias(name) {
+  let valor = null;
+  document.cookie.split(';').forEach(function (c) {
+    const cookie = c.trim();
+    if (cookie.indexOf(name + '=') === 0) {
+      valor = decodeURIComponent(cookie.substring(name.length + 1));
+    }
+  });
+  return valor;
+}
+
+function eliminarArchivo() {
+  // Don't clear localStorage - only clear on "Limpiar Lista de Lotes"
+  document.getElementById('archivoInput').value = '';
+  // Keep the archivo info visible - data stays in localStorage
+}
+
+function limpiarLista() {
+  if (confirm('¿Está seguro de limpiar la lista de lotes?')) {
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="9">
+          <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h5>No hay datos cargados</h5>
+            <p>Carga un archivo Excel para comenzar</p>
+          </div>
+        </td>
+      </tr>
+    `;
+    
+    // Clear the file input
+    document.getElementById('archivoInput').value = '';
+    document.getElementById('archivoInfo').style.display = 'none';
+    
+    // Clear localStorage
+    localStorage.removeItem('existenciasData');
+    localStorage.removeItem('existenciasArchivo');
+    
+    showToast('Lista de lotes limpiada', 'success');
+  }
+}
+
+function filtrarTabla() {
+  const busqueda = document.getElementById('busqueda').value.toLowerCase();
+  const rows = document.querySelectorAll('#tableBody tr');
+  
+  rows.forEach(row => {
+    const text = row.textContent.toLowerCase();
+    row.style.display = text.includes(busqueda) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}
+

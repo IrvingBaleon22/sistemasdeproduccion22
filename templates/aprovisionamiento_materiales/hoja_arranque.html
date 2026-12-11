@@ -1,0 +1,199 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoja de arranque{% if odf_no %} - {{ odf_no }}{% endif %}</title>
+<style>
+:root{--ink:#0b0b0b;--line:#000;--cyan:#bff2f2;--paper:#fff}
+*{box-sizing:border-box} body{margin:0;background:#e9edf5;color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:11px}
+.toolbar{position:sticky;top:0;z-index:10;background:#143f78;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px #0002}
+.toolbar a,.toolbar button{border:0;border-radius:7px;padding:9px 14px;text-decoration:none;cursor:pointer;font-weight:700}
+.toolbar a{background:#fff;color:#143f78}.toolbar button{background:#0d6efd;color:#fff}
+.sheet{width:1300px;margin:16px auto;background:var(--paper);padding:12px 16px 20px;box-shadow:0 3px 18px #0002}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--line);padding:3px 6px;vertical-align:middle}
+.company{text-align:center}
+.company .logo-mark{display:inline-block;font-weight:900;font-size:24px;color:#2947bd;vertical-align:middle;margin-right:8px}
+.company strong{font-size:14px}
+.company .sub{font-weight:700;font-size:12px}
+.head-table td{height:22px}
+.logo-cell{width:6%;text-align:center}
+.label-cell{font-weight:700}
+.value-cell{text-align:center}
+.cyan{background:var(--cyan);font-weight:800;text-align:center}
+.odf-box{background:var(--cyan);font-weight:800;text-align:center;font-size:16px}
+.section-title{font-weight:800;text-align:center;background:#f2f2f2;font-size:11.5px}
+.blank{height:26px}
+.small-note{font-size:9.5px;font-weight:400}
+.liberacion-box{border:1px solid var(--line);text-align:center;font-size:10px;padding:6px;vertical-align:middle}
+.sign-row td{height:34px;border:none;padding-top:14px}
+.sign-line{display:inline-block;border-bottom:1px solid #111;min-width:220px;height:16px}
+.firma-label{font-size:9px;text-align:center;font-weight:400}
+@page{size:13in 8.5in;margin:8mm}
+@media print{
+  body{background:#fff}
+  .toolbar{display:none}
+  .sheet{width:auto;margin:0;padding:0;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <a href="{% url 'aprovisionamiento_materiales:index' %}">← Volver a aprovisionamiento</a>
+  <button onclick="window.print()">🖨 Imprimir hoja de arranque</button>
+</div>
+
+<main class="sheet">
+
+  <table class="head-table">
+    <colgroup>
+      <col style="width:6%"><col style="width:12%"><col style="width:10%">
+      <col style="width:10%"><col style="width:10%"><col style="width:10%">
+      <col style="width:12%"><col style="width:15%"><col style="width:15%">
+    </colgroup>
+    <tr>
+      <td class="logo-cell" rowspan="3"><span class="logo-mark">E</span></td>
+      <td colspan="6" class="company">
+        <strong>ENVASES EVEREST DE PLÁSTICOS, S. A. DE C.V.</strong><br>
+        <span class="sub">ASEGURAMIENTO DE CALIDAD</span><br>
+        <span class="sub">HOJA DE ARRANQUE DE LIBERACIÓN DE PROCESO</span>
+      </td>
+      <td colspan="2" class="label-cell">FOLIO:</td>
+    </tr>
+    <tr>
+      <td colspan="3" class="label-cell">FECHA:</td>
+      <td colspan="3" class="label-cell">O.D.F:</td>
+      <td colspan="2" rowspan="2" class="odf-box" style="vertical-align:middle">{{ molde|default:"—" }}</td>
+    </tr>
+    <tr>
+      <td colspan="3"></td>
+      <td colspan="3"></td>
+    </tr>
+    <tr>
+      <td rowspan="2" class="label-cell" style="text-align:center">N.-PEDIDO</td>
+      <td rowspan="2" class="cyan">{{ odf_no|default:"—" }}</td>
+      <td class="label-cell" style="text-align:center">CANTIDAD</td>
+      <td colspan="4"></td>
+      <td class="label-cell" style="text-align:center">LOTE:</td>
+      <td class="value-cell">{{ lote|default:"—" }}</td>
+    </tr>
+    <tr>
+      <td class="value-cell">{{ cantidad_total_fmt }}</td>
+      <td colspan="4"></td>
+      <td class="label-cell" style="text-align:center">TOTAL:</td>
+      <td class="value-cell">{{ cantidad_total_fmt }}</td>
+    </tr>
+    <tr>
+      <td colspan="2" class="label-cell" style="text-align:center">MÁQUINA:</td>
+      <td colspan="1" class="value-cell">{{ maquina_nombre }}</td>
+      <td colspan="2" class="label-cell" style="text-align:center">NÚMERO DE CAVIDADES:</td>
+      <td colspan="1" class="value-cell">{{ cavidad|default:"—" }}</td>
+      <td colspan="1" class="label-cell" style="text-align:center">HORA DE ARRANQUE:</td>
+      <td colspan="2"></td>
+    </tr>
+    <tr>
+      <td class="label-cell">PRODUCTO:</td>
+      <td colspan="8" style="text-align:left">{{ producto_clave|default:"" }}{% if producto_clave and producto_descripcion %} — {% endif %}{{ producto_descripcion|default:"" }}</td>
+    </tr>
+    <tr>
+      <td class="label-cell">ACCESORIOS:</td>
+      <td colspan="8" style="text-align:left">{{ accesorios|default:"" }}</td>
+    </tr>
+    <tr>
+      <td class="label-cell">DEFECTOS CRÍTICOS:</td>
+      <td colspan="8"></td>
+    </tr>
+  </table>
+
+  <table style="margin-top:6px">
+    <colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
+    <tr><td class="section-title" colspan="4">REGISTRO DE PESO</td></tr>
+    <tr>
+      <th>ESPECIFICADO</th><th>MÍNIMO</th><th>MÁXIMO</th><th>AL ARRANQUE</th>
+    </tr>
+    <tr class="blank">
+      <td class="value-cell">{{ peso_especificado }}</td>
+      <td class="value-cell">{{ peso_minimo }}</td>
+      <td class="value-cell">{{ peso_maximo }}</td>
+      <td></td>
+    </tr>
+  </table>
+
+  <table style="margin-top:6px">
+    <colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
+    <tr><td class="section-title" colspan="4">REGISTRO DE FUGA (cm de Hg) A UN TIEMPO DE 3 MINUTOS</td></tr>
+    <tr>
+      <th>ESPECIFICADO</th><th>MÍNIMO 20</th><th>MÁXIMO 40</th><th></th>
+    </tr>
+    <tr class="blank"><td></td><td></td><td></td><td></td></tr>
+    <tr>
+      <th>SIN /FUGA</th><td colspan="3"></td>
+    </tr>
+  </table>
+
+  <table style="margin-top:6px">
+    <colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>
+    <tr><td class="section-title" colspan="4">CAPACIDAD AL DERRAME</td></tr>
+    <tr>
+      <th colspan="4">ESPECIFICADO</th>
+    </tr>
+    <tr class="blank"><td></td><td></td><td></td><td></td></tr>
+    <tr>
+      <th>AL ARRANQUE</th><td></td><td></td><td></td>
+    </tr>
+  </table>
+
+  <table style="margin-top:6px">
+    <colgroup><col style="width:16%"><col style="width:16%"><col style="width:18%"><col style="width:16%"><col style="width:34%"></colgroup>
+    <tr><td class="section-title" colspan="4">LIBERACIÓN DE LIMPIEZA Y SANITIZACIÓN</td>
+      <td rowspan="3" class="liberacion-box">PEGAR ETIQUETA DE LIBERACIÓN DE LIMPIEZA Y SANITIZACIÓN DE ACCESORIOS DE MÁQUINA</td>
+    </tr>
+    <tr>
+      <th>MESA</th><th>RECIBIDOR</th><th>CONTENEDOR EN PROCESO</th><th>ÁREA DESPEJADA</th>
+    </tr>
+    <tr class="blank"><td></td><td></td><td></td><td></td></tr>
+  </table>
+
+  <table style="margin-top:6px">
+    <colgroup><col style="width:20%"><col style="width:80%"></colgroup>
+    <tr><td class="label-cell">FORMA DE EMPACADO:</td><td></td></tr>
+  </table>
+
+  <table style="margin-top:6px">
+    <colgroup><col style="width:20%"><col style="width:30%"><col style="width:20%"><col style="width:30%"></colgroup>
+    <tr>
+      <td class="label-cell">PIEZAS POR EMPAQUE:</td><td class="value-cell">{{ piezas_empaque }}</td>
+      <td class="label-cell">TOTAL DE EMPAQUES:</td><td class="value-cell">{{ total_empaques }}</td>
+    </tr>
+  </table>
+
+  <table style="margin-top:6px">
+    <colgroup><col style="width:20%"><col style="width:80%"></colgroup>
+    <tr><td class="label-cell">OBSERVACIONES:</td><td></td></tr>
+  </table>
+
+  <table style="margin-top:6px">
+    <colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup>
+    <tr>
+      <td class="label-cell" style="border:none">TURNO: ______________</td>
+      <td style="border:none;text-align:center">SUPERVISOR DE PRODUCCIÓN:</td>
+      <td style="border:none;text-align:center">LIBERADO POR:</td>
+    </tr>
+    <tr class="sign-row">
+      <td style="border:none"></td>
+      <td style="border:none;text-align:center"><span class="sign-line"></span></td>
+      <td style="border:none;text-align:center"><span class="sign-line"></span></td>
+    </tr>
+    <tr>
+      <td style="border:none"></td>
+      <td class="firma-label" style="border:none">NOMBRE Y FIRMA</td>
+      <td class="firma-label" style="border:none">NOMBRE Y FIRMA DEL INSPECTOR DE CONTROL DE CALIDAD</td>
+    </tr>
+  </table>
+  <div style="text-align:right;font-size:9px;margin-top:6px">F-CA-03 (02)</div>
+
+</main>
+</body>
+</html>

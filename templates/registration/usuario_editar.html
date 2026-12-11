@@ -1,0 +1,40 @@
+{% extends 'sistema_almacen/base.html' %}
+{% block title %}Editar usuario | Everest{% endblock %}
+{% block page_title %}<i class="fas fa-user-shield" style="color:#3b82f6"></i> Editar usuario: {{ usuario_obj.username }}{% endblock %}
+{% block breadcrumb %}Usuarios / Editar{% endblock %}
+{% block page_actions %}<a href="{% url 'usuarios' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Usuarios</a><a href="{% url 'home' %}" class="btn btn-light"><i class="fas fa-house me-1"></i> Inicio</a>{% endblock %}
+{% block content %}
+<div class="card shadow-sm border-0"><div class="card-body p-4">
+  <div class="alert alert-warning border-0"><i class="fas fa-triangle-exclamation me-2"></i>Los cambios de permisos afectan inmediatamente el acceso del usuario. Para retirar permisos, desmarca grupos y permisos individuales y guarda.</div>
+  <form method="post">{% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6">{{ form.username.label_tag }}{{ form.username }}</div>
+      <div class="col-md-6">{{ form.email.label_tag }}{{ form.email }}</div>
+      <div class="col-md-6">{{ form.first_name.label_tag }}{{ form.first_name }}</div>
+      <div class="col-md-6">{{ form.last_name.label_tag }}{{ form.last_name }}</div>
+      <div class="col-md-6">{{ form.password1.label_tag }}{{ form.password1 }}<small class="text-muted">{{ form.password1.help_text }}</small></div>
+      <div class="col-md-6">{{ form.password2.label_tag }}{{ form.password2 }}</div>
+    </div>
+    <hr class="my-4">
+    <h6 class="fw-bold"><i class="fas fa-user-lock me-2"></i>Estado y nivel de acceso</h6>
+    <div class="row mb-3">
+      <div class="col-md-4"><div class="form-check">{{ form.is_active }} {{ form.is_active.label_tag }}</div></div>
+      <div class="col-md-4"><div class="form-check">{{ form.is_staff }} {{ form.is_staff.label_tag }}</div></div>
+      <div class="col-md-4"><div class="form-check">{{ form.is_superuser }} {{ form.is_superuser.label_tag }}</div></div>
+    </div>
+    <div class="alert alert-light border"><strong>Superadministrador:</strong> concede todos los permisos de Django. Úsalo solo para cuentas de administración.</div>
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <h6 class="fw-bold">Grupos / roles</h6>
+        <div class="border rounded p-3 permission-list">{{ form.groups }}</div>
+      </div>
+      <div class="col-lg-8">
+        <h6 class="fw-bold">Permisos individuales por módulo</h6>
+        <div class="border rounded p-3 permission-list">{{ form.user_permissions }}</div>
+      </div>
+    </div>
+    {% if form.errors %}<div class="alert alert-danger mt-3">{{ form.errors }}</div>{% endif %}
+    <div class="mt-4 d-flex gap-2"><button class="btn btn-primary"><i class="fas fa-save me-2"></i>Guardar cambios</button><a href="{% url 'usuarios' %}" class="btn btn-outline-secondary">Cancelar</a></div>
+  </form>
+</div></div>
+{% endblock %}

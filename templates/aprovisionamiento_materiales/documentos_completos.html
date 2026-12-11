@@ -1,0 +1,110 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentos del aprovisionamiento #{{ aprovisionamiento_id }}</title>
+<style>
+  body{margin:0;background:#e9edf5;font-family:Arial,Helvetica,sans-serif}
+  .toolbar{position:sticky;top:0;z-index:10;background:#143f78;color:#fff;padding:10px 16px;
+           display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 2px 8px #0002}
+  .toolbar a,.toolbar button{border:0;border-radius:7px;padding:9px 14px;text-decoration:none;cursor:pointer;font-weight:700}
+  .toolbar a{background:#fff;color:#143f78}
+  .toolbar button{background:#0d6efd;color:#fff}
+  .toolbar .grupo{display:flex;align-items:center;gap:10px}
+  .toolbar select{border:0;border-radius:7px;padding:9px 10px;font-weight:700}
+  .documento{background:#fff;margin:16px auto;box-shadow:0 3px 18px #0002;max-width:1560px}
+  iframe{width:100%;border:0;display:block;height:900px}
+  .salto-pagina{page-break-before:always;break-before:page}
+  @media print{
+    body{background:#fff}
+    .toolbar{display:none}
+    .documento{margin:0;box-shadow:none;max-width:none}
+    iframe{height:auto}
+  }
+</style>
+<style id="paper-size">@page{size:13in 8.5in;margin:5mm}</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <a href="{% url 'aprovisionamiento_materiales:index' %}">← Volver a aprovisionamiento</a>
+  <div class="grupo">
+    <label for="paperSelect" style="font-weight:700">Papel:</label>
+    <select id="paperSelect" onchange="cambiarPapel(this.value)">
+      <option value="13in 8.5in" selected>Oficio horizontal</option>
+      <option value="A4 landscape">A4 horizontal</option>
+      <option value="letter landscape">Carta horizontal</option>
+    </select>
+    <button onclick="imprimirTodo()">🖨 Imprimir los dos documentos</button>
+  </div>
+</div>
+
+<div class="documento">
+  <iframe id="docRequerimiento" title="Requerimiento de materiales"
+          srcdoc="{{ doc_requerimiento }}"></iframe>
+</div>
+
+<div class="documento salto-pagina">
+  <iframe id="docControl" title="Control de producción"
+          srcdoc="{{ doc_control }}"></iframe>
+</div>
+
+<script>
+// Cada documento va en su propio iframe para que no se mezclen los estilos.
+// Se ajusta la altura al contenido real para que al imprimir no se recorte.
+function ajustarAltura(frame){
+  try{
+    var doc = frame.contentDocument || frame.contentWindow.document;
+    var barra = doc.querySelector('.toolbar');
+    if (barra) { barra.style.display = 'none'; }   // no se necesita dentro del iframe
+    var alto = Math.max(
+      doc.body.scrollHeight,
+      doc.documentElement.scrollHeight
+    );
+    frame.style.height = (alto + 20) + 'px';
+  }catch(e){ /* si falla, se queda con la altura por defecto */ }
+}
+
+function ajustarTodos(){
+  document.querySelectorAll('iframe').forEach(ajustarAltura);
+}
+
+document.querySelectorAll('iframe').forEach(function(f){
+  f.addEventListener('load', function(){ ajustarAltura(f); });
+});
+window.addEventListener('load', function(){ aplicarAltoHoja(document.getElementById('paperSelect').value); ajustarTodos(); });
+window.addEventListener('resize', ajustarTodos);
+
+// Alto imprimible (alto de la hoja - 10 mm de márgenes) según el papel elegido,
+// para que el formato de control siempre quepa completo en UNA página.
+var ALTO_HOJA = {
+  '13in 8.5in':     'calc(8.5in - 10mm)',
+  'A4 landscape':   'calc(210mm - 10mm)',
+  'letter landscape':'calc(8.5in - 10mm)'
+};
+function aplicarAltoHoja(valor){
+  var alto = ALTO_HOJA[valor] || ALTO_HOJA['13in 8.5in'];
+  var f = document.getElementById('docControl');
+  try{
+    var doc = f.contentDocument || f.contentWindow.document;
+    doc.documentElement.style.setProperty('--sheet-h', alto);
+  }catch(e){}
+}
+function cambiarPapel(valor){
+  document.getElementById('paper-size').textContent =
+    '@page{size:' + valor + ';margin:5mm}';
+  aplicarAltoHoja(valor);
+  ajustarTodos();
+}
+
+function imprimirTodo(){
+  aplicarAltoHoja(document.getElementById('paperSelect').value);
+  ajustarTodos();
+  setTimeout(function(){ window.print(); }, 250);
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,112 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Requerimiento de materiales{% if pedido %} - {{ pedido.odf|default:pedido.pedido }}{% endif %}</title>
+<style>
+:root{--ink:#0b0b0b;--line:#232c8e;--muted:#555;--paper:#fff}
+*{box-sizing:border-box} body{margin:0;background:#e9edf5;color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:14px}
+.toolbar{position:sticky;top:0;z-index:10;background:#143f78;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px #0002}.toolbar a,.toolbar button{border:0;border-radius:7px;padding:9px 14px;text-decoration:none;cursor:pointer;font-weight:700}.toolbar a{background:#fff;color:#143f78}.toolbar button{background:#0d6efd;color:#fff}
+.sheet{width:1280px;min-height:820px;margin:16px auto;background:var(--paper);padding:14px 20px 22px;box-shadow:0 3px 18px #0002}
+.company{display:flex;align-items:center;justify-content:center;gap:14px;text-align:left;font-size:18px;line-height:1.2;margin-bottom:4px}.company .logo-img{height:62px;width:auto;display:block}.company strong{font-size:21px}.company .logo-mark{display:inline-block;color:#2947bd;font-weight:900;font-size:27px;vertical-align:middle;margin-right:10px}.title-row{border:1px solid var(--ink);display:grid;grid-template-columns:1fr 1fr 330px;min-height:22px;align-items:center;padding:2px 6px}.title-row{font-size:14px}.title-row .center{text-align:center;font-size:16px;font-weight:700}.title-row .right{text-align:right}
+.top-grid{display:grid;grid-template-columns:1fr 1.02fr;gap:16px;margin-top:7px}.field-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:4px 10px;align-items:center}.label{font-weight:700;text-align:right}.value{min-height:24px;border:1px solid var(--line);padding:4px 7px;background:#fff}.center{text-align:center}.section-label{font-weight:800;font-size:15px;margin:7px 0 4px}.box{border:1px solid var(--line);padding:6px;min-height:42px}.summary{border:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1fr 1fr;margin-top:4px}.summary div{padding:5px;text-align:center}.summary .head{font-weight:800}.summary .data{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);padding:0}.odf-box{font-size:28px;font-weight:800;text-align:center;padding:7px;border:1px solid var(--line);min-height:58px}.total{text-align:right;font-size:18px;font-weight:800;margin:8px 3px}
+.materials td{font-size:14px}.materials{width:100%;border-collapse:collapse;margin-top:8px;table-layout:fixed}.materials th,.materials td{border:1px solid var(--line);padding:5px 6px;vertical-align:middle;overflow-wrap:anywhere;word-break:break-word}.materials th{font-size:14px;text-align:center}.materials td:nth-child(1),.materials td:nth-child(3),.materials td:nth-child(4),.materials td:nth-child(5),.materials td:nth-child(6),.materials td:nth-child(7){text-align:center}.materials .desc{text-align:left}.materials tbody tr{height:28px}.notes{height:170px;border:1px solid var(--line);padding:14px 8px;margin-top:0;font-size:14px}.notes strong{font-size:17px}.footer{display:grid;grid-template-columns:1fr 1fr 1fr;gap:28px;margin-top:8px;align-items:start}.sign{padding:5px 12px;font-weight:700}.line{display:inline-block;border-bottom:1px solid #111;min-width:245px;height:18px;vertical-align:bottom}.obs{border:1px solid var(--line);height:76px;margin-top:4px}.small{font-size:10px}.nowrap{white-space:nowrap}
+@page{size:13in 8.5in;margin:5mm}
+.avisos{width:1120px;margin:10px auto 0;background:#fff4d6;border:1px solid #e0b32c;border-radius:8px;padding:10px 14px;font-size:12px;color:#6b4e00}.avisos ul{margin:6px 0 0 18px;padding:0}
+@media print{
+body{background:#fff}.toolbar,.avisos{display:none}
+.sheet{width:auto;min-height:auto;margin:0;padding:0;box-shadow:none;font-size:12.5px}
+.company{font-size:15px;margin-bottom:2px}.company .logo-img{height:50px}.company strong{font-size:18px}
+.title-row{min-height:20px;font-size:12.5px}.title-row .center{font-size:14px}
+.value{min-height:22px;padding:2px 5px;font-size:12.5px}
+.section-label{font-size:13px;margin:4px 0 2px}
+.box{min-height:32px;padding:3px 5px;font-size:12.5px}
+.summary div{padding:3px;font-size:12.5px}
+.odf-box{font-size:22px;min-height:50px;padding:4px}
+.total{font-size:15px;margin:3px 2px}
+.materials{margin-top:4px}.materials th,.materials td{padding:3px 5px;font-size:11.5px}
+.materials tbody tr{height:22px}
+.notes{height:70px;padding:6px;font-size:12px}.notes strong{font-size:14px}
+.footer{gap:14px;margin-top:4px}.obs{height:48px}
+.line{min-width:150px;height:14px}.sign{font-size:12px;padding:3px 8px}
+.top-grid{gap:10px;margin-top:4px}.field-grid{gap:2px 6px}
+}
+</style>
+</head>
+<body>
+<div class="toolbar"><a href="{% url 'aprovisionamiento_materiales:index' %}">← Volver a aprovisionamiento</a><div><a href="{% url 'aprovisionamiento_materiales:documentos_completos' aprovisionamiento.id %}">📄 Ver/imprimir los 2 documentos</a> <button onclick="window.print()">🖨 Imprimir formato</button></div></div>
+{% if avisos %}
+<div class="avisos">
+  <strong>⚠ Faltan datos por capturar:</strong>
+  <ul>{% for aviso in avisos %}<li>{{ aviso }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<main class="sheet">
+  <div class="company"><img class="logo-img" src="{% static 'img/logo_everest.png' %}" alt="Everest"><div class="company-text"><strong>ENVASES EVEREST DE PLÁSTICO S.A. DE C.V.</strong><br>Planta Tecomitl</div></div>
+  <div class="title-row"><div>REQUERIMIENTO DE MATERIALES:</div><div class="center">Orden de fabricación</div><div class="right">Lote: &nbsp; {{ datos_odf.lote|default:pedido_lote|default:"—" }}</div></div>
+
+  <div class="top-grid">
+    <section>
+      <div class="field-grid">
+        <div style="grid-column:span 3" class="label">FECHA DE IMPRESIÓN:</div><div style="grid-column:span 4" class="value">{{ datos_odf.fecha_impresion_display|default:fecha_impresion|date:"d/m/Y H:i" }}</div>
+        <div style="grid-column:span 2" class="label">FECHA DE RECIBO:</div><div style="grid-column:span 3" class="value">{{ datos_odf.fecha_recibo_display|default:fecha_recepcion|date:"d/m/Y H:i" }}</div>
+      </div>
+      <div class="section-label">PREPARADO:</div>
+      <div class="field-grid">
+        <div style="grid-column:span 3" class="label">COLOR:</div><div style="grid-column:span 4" class="value center">{{ datos_odf.color|default:especificacion.color|default:"—" }}</div><div style="grid-column:span 2" class="label">Tiempo de mezclado</div><div style="grid-column:span 3" class="value center">{{ datos_odf.tiempo_mezclado|default:tiempo_mezclado_texto }}</div>
+        <div style="grid-column:span 3" class="label">GRAMOS POR KILO:</div><div style="grid-column:span 4" class="value center">{{ datos_odf.gramos_kilo|default:especificacion.pigmento_gr_x_kilo|default:"0" }}</div><div style="grid-column:span 5"></div>
+        <div style="grid-column:span 3" class="label">PESO PIEZA GRAMOS:</div><div style="grid-column:span 4" class="value center">{{ datos_odf.peso_pieza_gramos|default:peso_impresion|default:"0" }}</div>
+      </div>
+      <div class="section-label">DEPARTAMENTO INSPECCIÓN: &nbsp; <span class="value">{{ datos_odf.departamento_inspeccion|default:"—" }}</span></div>
+      <div class="field-grid">
+        <div style="grid-column:span 4" class="label">CANTIDAD DE PIEZAS X BOLSA:</div><div style="grid-column:span 2" class="value center">{{ datos_odf.piezas_bolsa|default:piezas_empaque|default:"0" }}</div><div style="grid-column:span 6"></div>
+        <div style="grid-column:span 2" class="label">MÁQUINA:</div><div style="grid-column:span 3" class="value center">{{ datos_odf.maquina|default:maquina_nombre|default:"—" }}</div><div style="grid-column:span 2" class="label">T.Soplo:</div><div style="grid-column:span 2" class="value center">{{ datos_odf.tiempo_soplo|default:tiempo_soplado_impresion|default:"0" }}</div><div style="grid-column:span 2" class="label">Ciclo general:</div><div style="grid-column:span 1" class="value center">{{ datos_odf.ciclo_general|default:ciclo_impresion|default:"0" }}</div>
+        <div style="grid-column:span 3" class="label">NO. DE MOLDE:</div><div style="grid-column:span 9" class="box">{{ datos_odf.numero_molde|default:especificacion.molde|default:"—" }}</div>
+        <div style="grid-column:span 3" class="label">ACCESORIOS:</div><div style="grid-column:span 9" class="box">{{ datos_odf.accesorios|default:especificacion.accesorios|default:"—" }}</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="summary">
+        <div class="head">ODP:</div><div class="head">SOLICITADA:</div><div class="head">REQUERIDA:</div><div class="head">CANTIDAD:</div>
+        <div class="data">
+          <div><strong>{{ datos_odf.odp|default:encabezado_odp|default:"—" }}</strong></div>
+          <div>{{ datos_odf.solicitada_display|default:encabezado_solicitada|date:"d/M/Y"|default:"—" }}</div>
+          <div>{{ datos_odf.requerida_display|default:encabezado_requerida|date:"d/M/Y"|default:"—" }}</div>
+          <div><strong>{{ datos_odf.cantidad|default:encabezado_cantidad|default:"0" }}</strong></div>
+        </div>
+      </div>
+      <div class="total">Total: &nbsp; {{ datos_odf.total|default:cantidad_impresion }}</div>
+      <div class="field-grid">
+        <div style="grid-column:span 5" class="label">DESCRIPCIÓN DEL PRODUCTO:</div><div style="grid-column:span 7" class="box">{{ datos_odf.descripcion_producto|default:producto_descripcion|default:"—" }}</div>
+        <div style="grid-column:span 5" class="label">LÍNEA DE PRODUCTO:</div><div style="grid-column:span 4" class="value center">{{ datos_odf.linea_producto|default:especificacion.linea|default:"—" }}</div><div style="grid-column:span 3" rowspan="2" class="odf-box">ODF:<br><strong>{{ datos_odf.odf|default:odf_impresion|default:"—" }}</strong></div>
+        <div style="grid-column:span 5" class="label">CLAVE DEL PRODUCTO:</div><div style="grid-column:span 4" class="value center">{{ datos_odf.clave_producto|default:producto_clave|default:"—" }}</div>
+        <div style="grid-column:span 5" class="label">PESO PIEZA (grs):</div><div style="grid-column:span 4" class="value center">{{ datos_odf.peso_pieza_gramos|default:peso_impresion|default:"0" }} ± {{ datos_odf.peso_tolerancia|default:tolerancia_peso|default:"0" }}</div><div style="grid-column:span 3"></div>
+        <div style="grid-column:span 5" class="label">PIEZAS X HORA:</div><div style="grid-column:span 4" class="value center">{{ datos_odf.piezas_hora|default:piezas_hora }}</div><div style="grid-column:span 3"></div>
+        <div style="grid-column:span 5" class="label">NOMBRE DEL CLIENTE:</div><div style="grid-column:span 7" class="value center">{{ datos_odf.nombre_cliente|default:cliente_nombre|default:"—" }}</div>
+        <div style="grid-column:span 5" class="label">CLASIFICACIÓN DEL CLIENTE:</div><div style="grid-column:span 4" class="value center">{{ datos_odf.clasificacion_cliente|default:cliente_clasificacion|default:"—" }}</div><div style="grid-column:span 3"></div>
+      </div>
+    </section>
+  </div>
+
+  <table class="materials">
+    <thead><tr><th style="width:8%">Materia<br>prima:</th><th style="width:30%">Descripción del material</th><th style="width:5%">Um</th><th style="width:9%">Cantidad<br>requerida</th><th style="width:4%">%</th><th style="width:9%">Cantidad<br>Entregada</th><th style="width:9%">Fecha<br>Entrega</th><th style="width:14%">Lote</th><th style="width:12%">Nombre y Firma<br>Recibe / calidad</th></tr></thead>
+    <tbody>
+      {% for mat in materiales %}
+      <tr><td><strong>{{ mat.articulo.clave }}</strong></td><td class="desc">{{ mat.articulo.descripcion }}</td><td>{{ mat.articulo.unidad_medida|default:"Kgs" }}</td><td><strong>{{ mat.cantidad_requerida }}</strong></td><td>{% if mat.porcentaje %}{{ mat.porcentaje|floatformat:"-2" }}{% endif %}</td><td></td>{# Cantidad entregada: se llena a mano #}<td></td><td>{% for la in mat.lotes_asignados.all %}{{ la.numero_lote }}{% if mat.lotes_asignados.all|length > 1 %} ({{ la.cantidad|floatformat:"-3" }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}{{ mat.numero_lote|default:"" }}{% endfor %}</td><td></td></tr>
+      {% empty %}<tr><td colspan="9" style="text-align:center">Sin materiales registrados</td></tr>{% endfor %}
+      {% for _ in "123" %}<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>{% endfor %}
+    </tbody>
+  </table>
+
+  <div class="notes"><strong>Notas para Molino</strong><br><br>{{ notas_molino|default:""|linebreaksbr }}</div>
+  <div class="footer">
+    <div><div class="sign">Elabora: &nbsp; <span class="line" style="text-align:center;font-weight:700;text-transform:uppercase;font-size:13px;line-height:18px">{{ elabora_nombre }}</span></div></div>
+    <div><div class="sign">Autoriza: &nbsp; <span class="line"></span></div><div class="sign" style="margin-top:27px">Valida registros: &nbsp; <span class="line"></span></div></div>
+    <div><div class="sign" style="text-align:center">Observaciones</div><div class="obs">{{ aprovisionamiento.observaciones_pedido|default:"" }}</div></div>
+  </div>
+</main>
+</body>
+</html>

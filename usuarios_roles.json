@@ -1,0 +1,1205 @@
+[
+{
+ "model": "auth.group",
+ "pk": 1,
+ "fields": {
+  "name": "Supervisores",
+  "permissions": [
+   [
+    "add_especificacionpt",
+    "alta_productos_especificaciones",
+    "especificacionpt"
+   ],
+   [
+    "change_especificacionpt",
+    "alta_productos_especificaciones",
+    "especificacionpt"
+   ],
+   [
+    "view_especificacionpt",
+    "alta_productos_especificaciones",
+    "especificacionpt"
+   ],
+   [
+    "add_productopt",
+    "alta_productos_especificaciones",
+    "productopt"
+   ],
+   [
+    "change_productopt",
+    "alta_productos_especificaciones",
+    "productopt"
+   ],
+   [
+    "view_productopt",
+    "alta_productos_especificaciones",
+    "productopt"
+   ],
+   [
+    "add_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "change_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "view_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "add_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "change_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "view_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "add_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "change_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "view_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "add_articulomicrosip",
+    "articulos_microsip",
+    "articulomicrosip"
+   ],
+   [
+    "change_articulomicrosip",
+    "articulos_microsip",
+    "articulomicrosip"
+   ],
+   [
+    "view_articulomicrosip",
+    "articulos_microsip",
+    "articulomicrosip"
+   ],
+   [
+    "add_cliente",
+    "clientes",
+    "cliente"
+   ],
+   [
+    "change_cliente",
+    "clientes",
+    "cliente"
+   ],
+   [
+    "view_cliente",
+    "clientes",
+    "cliente"
+   ],
+   [
+    "add_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "change_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "view_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "add_maquina",
+    "maquinas",
+    "maquina"
+   ],
+   [
+    "change_maquina",
+    "maquinas",
+    "maquina"
+   ],
+   [
+    "view_maquina",
+    "maquinas",
+    "maquina"
+   ],
+   [
+    "add_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "change_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "view_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "add_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "change_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "view_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "add_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "change_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "view_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "add_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "change_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "view_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ]
+  ]
+ }
+},
+{
+ "model": "auth.group",
+ "pk": 2,
+ "fields": {
+  "name": "Usuarios",
+  "permissions": [
+   [
+    "add_especificacionpt",
+    "alta_productos_especificaciones",
+    "especificacionpt"
+   ],
+   [
+    "view_especificacionpt",
+    "alta_productos_especificaciones",
+    "especificacionpt"
+   ],
+   [
+    "add_productopt",
+    "alta_productos_especificaciones",
+    "productopt"
+   ],
+   [
+    "view_productopt",
+    "alta_productos_especificaciones",
+    "productopt"
+   ],
+   [
+    "add_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "view_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "add_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "view_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "add_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "view_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "add_articulomicrosip",
+    "articulos_microsip",
+    "articulomicrosip"
+   ],
+   [
+    "view_articulomicrosip",
+    "articulos_microsip",
+    "articulomicrosip"
+   ],
+   [
+    "add_cliente",
+    "clientes",
+    "cliente"
+   ],
+   [
+    "view_cliente",
+    "clientes",
+    "cliente"
+   ],
+   [
+    "add_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "view_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "add_maquina",
+    "maquinas",
+    "maquina"
+   ],
+   [
+    "view_maquina",
+    "maquinas",
+    "maquina"
+   ],
+   [
+    "add_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "view_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "add_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "view_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "add_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "view_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "add_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "view_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ]
+  ]
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 1,
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$qqztEdDQaZDfgSY8o40L9H$+oTR/nMmmaDwjSIHOLXYZ7uRntDuS/cUa6sL2+wf854=",
+  "last_login": "2026-09-15T17:29:19.450Z",
+  "is_superuser": true,
+  "username": "administrador",
+  "first_name": "",
+  "last_name": "",
+  "email": "ibaleon@iuisa.com.mx",
+  "is_staff": true,
+  "is_active": true,
+  "date_joined": "2026-02-10T19:07:42.032Z",
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 2,
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$RAU3iynbTeYVS8MNrpeeou$nI/OuJzCSxIk8fi2bm7cNQxRaEItwuvA0cHA5F+WnhE=",
+  "last_login": "2026-12-08T20:47:50.020Z",
+  "is_superuser": true,
+  "username": "admin",
+  "first_name": "irving",
+  "last_name": "baleon",
+  "email": "ibaleon@iuisa.com",
+  "is_staff": true,
+  "is_active": true,
+  "date_joined": "2026-02-19T22:17:59.230Z",
+  "groups": [],
+  "user_permissions": []
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 4,
+ "fields": {
+  "password": "pbkdf2_sha256$1200000$IYhRgUcrUowqi972Xirrw3$wLpytN5nO02bzWujA9ZspMoSV+qiIZHph9sof3qymsU=",
+  "last_login": "2026-07-27T18:09:57.378Z",
+  "is_superuser": false,
+  "username": "JOSE",
+  "first_name": "",
+  "last_name": "",
+  "email": "analista.costos@iuisa.com.mx",
+  "is_staff": false,
+  "is_active": true,
+  "date_joined": "2026-07-27T18:09:24.311Z",
+  "groups": [
+   [
+    "Supervisores"
+   ]
+  ],
+  "user_permissions": []
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 5,
+ "fields": {
+  "password": "pbkdf2_sha256$1500000$pzyXFZ3bLSiJ2AhOC6ysyn$yBRPXpJmyOS714iYkhltkHqVb0x58bbi4Xs6d2ADHWU=",
+  "last_login": "2026-10-05T17:37:15.100Z",
+  "is_superuser": false,
+  "username": "josue",
+  "first_name": "",
+  "last_name": "",
+  "email": "analista.costos@iuisa.com.mx",
+  "is_staff": false,
+  "is_active": true,
+  "date_joined": "2026-08-28T17:55:46.324Z",
+  "groups": [
+   [
+    "Supervisores"
+   ]
+  ],
+  "user_permissions": [
+   [
+    "add_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "change_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "delete_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "view_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "add_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "change_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "delete_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "view_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "add_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "change_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "delete_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "view_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "add_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "change_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "delete_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "view_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "add_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "change_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "delete_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "view_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "add_materialloteasignado",
+    "aprovisionamiento_materiales",
+    "materialloteasignado"
+   ],
+   [
+    "change_materialloteasignado",
+    "aprovisionamiento_materiales",
+    "materialloteasignado"
+   ],
+   [
+    "delete_materialloteasignado",
+    "aprovisionamiento_materiales",
+    "materialloteasignado"
+   ],
+   [
+    "view_materialloteasignado",
+    "aprovisionamiento_materiales",
+    "materialloteasignado"
+   ],
+   [
+    "add_requerimientomaterialpt",
+    "aprovisionamiento_materiales",
+    "requerimientomaterialpt"
+   ],
+   [
+    "change_requerimientomaterialpt",
+    "aprovisionamiento_materiales",
+    "requerimientomaterialpt"
+   ],
+   [
+    "delete_requerimientomaterialpt",
+    "aprovisionamiento_materiales",
+    "requerimientomaterialpt"
+   ],
+   [
+    "view_asistente",
+    "asistente_ia",
+    "moduloasistente"
+   ],
+   [
+    "add_codigoscrap",
+    "escrap",
+    "codigoscrap"
+   ],
+   [
+    "change_codigoscrap",
+    "escrap",
+    "codigoscrap"
+   ],
+   [
+    "delete_codigoscrap",
+    "escrap",
+    "codigoscrap"
+   ],
+   [
+    "view_codigoscrap",
+    "escrap",
+    "codigoscrap"
+   ],
+   [
+    "add_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "change_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "delete_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "view_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "view_informes",
+    "informes_powerbi",
+    "moduloinformes"
+   ],
+   [
+    "add_maquina",
+    "maquinas",
+    "maquina"
+   ],
+   [
+    "change_maquina",
+    "maquinas",
+    "maquina"
+   ],
+   [
+    "add_catalogoparo",
+    "paros_maquinaria",
+    "catalogoparo"
+   ],
+   [
+    "change_catalogoparo",
+    "paros_maquinaria",
+    "catalogoparo"
+   ],
+   [
+    "delete_catalogoparo",
+    "paros_maquinaria",
+    "catalogoparo"
+   ],
+   [
+    "view_catalogoparo",
+    "paros_maquinaria",
+    "catalogoparo"
+   ],
+   [
+    "add_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "change_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "delete_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "view_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "add_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "change_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "delete_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "view_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "add_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "change_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "delete_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "view_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "add_registroproduccion",
+    "programa_produccion",
+    "registroproduccion"
+   ],
+   [
+    "change_registroproduccion",
+    "programa_produccion",
+    "registroproduccion"
+   ],
+   [
+    "delete_registroproduccion",
+    "programa_produccion",
+    "registroproduccion"
+   ],
+   [
+    "view_registroproduccion",
+    "programa_produccion",
+    "registroproduccion"
+   ],
+   [
+    "add_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "change_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "delete_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "view_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ]
+  ]
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 8,
+ "fields": {
+  "password": "pbkdf2_sha256$1500000$fkFauvGt8ngMq6Npx1nu5w$r99YfB0QtLvzhhCgZCKFP+XuF3+2OxdZP5ODr+p9g0s=",
+  "last_login": "2026-10-14T16:44:39.180Z",
+  "is_superuser": false,
+  "username": "Geovany",
+  "first_name": "Geovany",
+  "last_name": "Martinez",
+  "email": "",
+  "is_staff": false,
+  "is_active": true,
+  "date_joined": "2026-09-22T03:57:34.842Z",
+  "groups": [
+   [
+    "Usuarios"
+   ]
+  ],
+  "user_permissions": []
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 9,
+ "fields": {
+  "password": "pbkdf2_sha256$1500000$CUCXUuoXwUrvf134FYiiwl$RZaYWqjdciaW5pDs4oJM1LsJrGadAhphfDXycd21hIk=",
+  "last_login": null,
+  "is_superuser": false,
+  "username": "usuario_operativo2",
+  "first_name": "",
+  "last_name": "",
+  "email": "",
+  "is_staff": false,
+  "is_active": true,
+  "date_joined": "2026-09-22T03:57:35.280Z",
+  "groups": [
+   [
+    "Usuarios"
+   ]
+  ],
+  "user_permissions": []
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 10,
+ "fields": {
+  "password": "pbkdf2_sha256$1500000$s4BblHnQLRiAtIDcB02jnZ$Qqg585p0XXdCjARejov5AEhQ1vWilXx0BwYDsaYAzss=",
+  "last_login": "2026-10-05T17:02:30.626Z",
+  "is_superuser": false,
+  "username": "Ignacia",
+  "first_name": "ignacia",
+  "last_name": "martinez",
+  "email": "imartinez@iuisa.com.mx",
+  "is_staff": false,
+  "is_active": true,
+  "date_joined": "2026-09-28T17:12:27.409Z",
+  "groups": [],
+  "user_permissions": [
+   [
+    "view_especificacionpt",
+    "alta_productos_especificaciones",
+    "especificacionpt"
+   ],
+   [
+    "view_productopt",
+    "alta_productos_especificaciones",
+    "productopt"
+   ],
+   [
+    "view_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "view_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "view_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "view_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "view_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "view_requerimientomaterialpt",
+    "aprovisionamiento_materiales",
+    "requerimientomaterialpt"
+   ],
+   [
+    "view_articulomicrosip",
+    "articulos_microsip",
+    "articulomicrosip"
+   ],
+   [
+    "view_asistente",
+    "asistente_ia",
+    "moduloasistente"
+   ],
+   [
+    "view_cliente",
+    "clientes",
+    "cliente"
+   ],
+   [
+    "add_codigoscrap",
+    "escrap",
+    "codigoscrap"
+   ],
+   [
+    "change_codigoscrap",
+    "escrap",
+    "codigoscrap"
+   ],
+   [
+    "delete_codigoscrap",
+    "escrap",
+    "codigoscrap"
+   ],
+   [
+    "view_codigoscrap",
+    "escrap",
+    "codigoscrap"
+   ],
+   [
+    "add_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "change_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "delete_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "view_escrap",
+    "escrap",
+    "escrap"
+   ],
+   [
+    "view_informes",
+    "informes_powerbi",
+    "moduloinformes"
+   ],
+   [
+    "view_maquina",
+    "maquinas",
+    "maquina"
+   ],
+   [
+    "view_molde",
+    "moldes",
+    "molde"
+   ],
+   [
+    "add_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "change_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "delete_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "view_paromaquinaria",
+    "paros_maquinaria",
+    "paromaquinaria"
+   ],
+   [
+    "view_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "add_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "change_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "delete_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "view_programacionproduccion",
+    "programa_produccion",
+    "programacionproduccion"
+   ],
+   [
+    "add_registroproduccion",
+    "programa_produccion",
+    "registroproduccion"
+   ],
+   [
+    "change_registroproduccion",
+    "programa_produccion",
+    "registroproduccion"
+   ],
+   [
+    "delete_registroproduccion",
+    "programa_produccion",
+    "registroproduccion"
+   ],
+   [
+    "view_registroproduccion",
+    "programa_produccion",
+    "registroproduccion"
+   ],
+   [
+    "add_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "change_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "delete_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ],
+   [
+    "view_turnoproduccion",
+    "programa_produccion",
+    "turnoproduccion"
+   ]
+  ]
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 11,
+ "fields": {
+  "password": "pbkdf2_sha256$1500000$46mDh53OSXT0h1Vy1brYXB$3cCS19IVec7m4VDWrTtXW6puY4mA67PNTUK7iet/zGM=",
+  "last_login": "2026-10-14T16:50:34.024Z",
+  "is_superuser": false,
+  "username": "Alejandro",
+  "first_name": "Alejandro",
+  "last_name": "Guitierrez",
+  "email": "eep.auxaprovisionamiento2@iuisa.com.mx",
+  "is_staff": false,
+  "is_active": true,
+  "date_joined": "2026-10-02T21:27:15.541Z",
+  "groups": [
+   [
+    "Usuarios"
+   ]
+  ],
+  "user_permissions": [
+   [
+    "add_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "change_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "delete_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "view_aprovisionamientomateriales",
+    "aprovisionamiento_materiales",
+    "aprovisionamientomateriales"
+   ],
+   [
+    "add_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "change_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "delete_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "view_consumolote",
+    "aprovisionamiento_materiales",
+    "consumolote"
+   ],
+   [
+    "add_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "change_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "delete_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "view_logaprovisionamiento",
+    "aprovisionamiento_materiales",
+    "logaprovisionamiento"
+   ],
+   [
+    "add_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "change_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "delete_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "view_loteexistencia",
+    "aprovisionamiento_materiales",
+    "loteexistencia"
+   ],
+   [
+    "add_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "change_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "delete_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "view_materialaprovisionado",
+    "aprovisionamiento_materiales",
+    "materialaprovisionado"
+   ],
+   [
+    "add_materialloteasignado",
+    "aprovisionamiento_materiales",
+    "materialloteasignado"
+   ],
+   [
+    "change_materialloteasignado",
+    "aprovisionamiento_materiales",
+    "materialloteasignado"
+   ],
+   [
+    "delete_materialloteasignado",
+    "aprovisionamiento_materiales",
+    "materialloteasignado"
+   ],
+   [
+    "view_materialloteasignado",
+    "aprovisionamiento_materiales",
+    "materialloteasignado"
+   ],
+   [
+    "add_requerimientomaterialpt",
+    "aprovisionamiento_materiales",
+    "requerimientomaterialpt"
+   ],
+   [
+    "change_requerimientomaterialpt",
+    "aprovisionamiento_materiales",
+    "requerimientomaterialpt"
+   ],
+   [
+    "delete_requerimientomaterialpt",
+    "aprovisionamiento_materiales",
+    "requerimientomaterialpt"
+   ],
+   [
+    "view_requerimientomaterialpt",
+    "aprovisionamiento_materiales",
+    "requerimientomaterialpt"
+   ],
+   [
+    "view_asistente",
+    "asistente_ia",
+    "moduloasistente"
+   ],
+   [
+    "add_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "change_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "delete_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ],
+   [
+    "view_pedidoproduccion",
+    "pedidos_produccion",
+    "pedidoproduccion"
+   ]
+  ]
+ }
+},
+{
+ "model": "auth.user",
+ "pk": 12,
+ "fields": {
+  "password": "pbkdf2_sha256$1000000$E8AbuaxNUmYkjeppySY0bQ$vuGg6iPPksAbatUA800B9NyoXwnuIb0RhQsR4DhvqQc=",
+  "last_login": "2026-11-25T17:18:36.839Z",
+  "is_superuser": true,
+  "username": "horacio",
+  "first_name": "",
+  "last_name": "",
+  "email": "hzumano@iuisa.com.mx",
+  "is_staff": true,
+  "is_active": true,
+  "date_joined": "2026-11-25T17:18:17.924Z",
+  "groups": [],
+  "user_permissions": []
+ }
+}
+]

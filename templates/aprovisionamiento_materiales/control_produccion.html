@@ -1,0 +1,241 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de producción{% if odf_no %} - {{ odf_no }}{% endif %}</title>
+<style>
+:root{--ink:#0b0b0b;--line:#000;--cyan:#bff2f2;--yellow:#ffe94d;--paper:#fff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#e9edf5;color:var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:12px}
+.toolbar{position:sticky;top:0;z-index:10;background:#143f78;color:#fff;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px #0002}
+.toolbar a,.toolbar button{border:0;border-radius:7px;padding:9px 14px;text-decoration:none;cursor:pointer;font-weight:700}
+.toolbar a{background:#fff;color:#143f78}.toolbar button{background:#0d6efd;color:#fff}
+
+/* La hoja ocupa TODA el área imprimible (13in x 8.5in menos márgenes de 5 mm).
+   Es una columna flex: encabezado/códigos con su alto natural y el registro
+   se estira para llenar el espacio sobrante, así no queda hueco abajo ni se corta. */
+.sheet{
+  width:calc(13in - 10mm);height:var(--sheet-h,calc(8.5in - 10mm));
+  margin:16px auto;background:var(--paper);padding:0;
+  box-shadow:0 3px 18px #0002;
+  display:flex;flex-direction:column;gap:4px;overflow:hidden;
+}
+.sheet > table{flex:0 0 auto}
+.sheet > table.registro-table{flex:1 1 auto;height:100%}
+
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--line);padding:2px 5px;vertical-align:middle}
+
+/* ---------- Encabezado (4 filas en lugar de 8) ---------- */
+.head-table{table-layout:fixed}
+.head-table td{height:25px;font-size:12px}
+.logo-cell{text-align:center;vertical-align:middle}
+.logo-mark{font-weight:900;font-size:40px;line-height:1;color:#2947bd}
+.lbl{font-weight:800;text-align:center;font-size:11.5px}
+.soplo{background:var(--yellow);font-weight:800;text-align:center;font-size:13px}
+.maquina-cell{font-weight:800;text-align:center;font-size:19px}
+.auto-cell{background:var(--cyan);text-align:center;font-weight:700;font-size:13px}
+.desc-cell{text-align:center;font-weight:800;font-size:14px}
+.lote-cell,.odf-cell,.ciclo-value{background:var(--cyan);font-weight:800;text-align:center;font-size:17px}
+.meta-label{background:var(--cyan);font-weight:800;text-align:center;font-size:13px}
+.meta-value{font-weight:800;text-align:center;font-size:17px}
+.id-cell{text-align:right;font-size:12px;font-weight:700}
+.cant-cell{text-align:center;font-weight:700;font-size:13px}
+.cav-val{text-align:center;font-size:34px;font-weight:800}
+
+/* ---------- Códigos ---------- */
+.section-title{font-weight:800;text-align:center;background:#f2f2f2;font-size:12px;padding:1px 5px}
+.codes-table td{font-size:11px;padding:1px 6px;white-space:nowrap;border:1px solid var(--line)}
+.codes-table .code-letter{font-weight:800}
+.paros-title{font-weight:800;text-align:center;font-size:11.5px;background:#f2f2f2}
+.paros-txt{font-size:11px;line-height:1.25}
+
+/* ---------- Registro ---------- */
+.registro-table{table-layout:fixed}
+.registro-table th,.registro-table td{word-wrap:break-word;overflow-wrap:break-word}
+.registro-table th{background:#f2f2f2;font-size:9.5px;line-height:1.1;text-align:center;padding:2px 1px}
+.registro-table thead tr:first-child th{font-size:10px}
+.registro-table td{font-size:12px;padding:0 2px}
+/* Diagonal de las columnas de desperdicio: SVG con trazo de grosor constante
+   (non-scaling-stroke) para que se vea igual en todas las celdas y al imprimir. */
+.registro-table tbody td:nth-child(14),
+.registro-table tbody td:nth-child(15),
+.registro-table tbody td:nth-child(16),
+.registro-table tbody td:nth-child(17){
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><line x1='0' y1='0' x2='100' y2='100' stroke='black' stroke-width='1' vector-effect='non-scaling-stroke'/></svg>");
+  background-repeat:no-repeat;background-size:100% 100%;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+.registro-table th.observaciones-col{text-align:left;padding-left:5px}
+.registro-table td.obs-cell{text-align:left;vertical-align:top;padding:2px 4px}
+
+@page{size:13in 8.5in;margin:5mm}
+@media print{
+  html,body{background:#fff;width:100%;height:100%}
+  .toolbar{display:none}
+  .sheet{margin:0;box-shadow:none;width:100%;height:var(--sheet-h,calc(8.5in - 10mm));break-inside:avoid;page-break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <a href="{% url 'aprovisionamiento_materiales:index' %}">← Volver a aprovisionamiento</a>
+  <div><a href="{% url 'aprovisionamiento_materiales:documentos_completos' aprovisionamiento.id %}">📄 Ver/imprimir los 2 documentos</a> <button onclick="window.print()">🖨 Imprimir formato de control</button></div>
+</div>
+
+<main class="sheet">
+
+  <!-- ENCABEZADO compacto: 4 filas, sin filas vacías -->
+  <table class="head-table">
+    <colgroup>
+      <col style="width:7%"><col style="width:10%"><col style="width:9%"><col style="width:8%">
+      <col style="width:8%"><col style="width:9%"><col style="width:10%"><col style="width:10%">
+      <col style="width:11%"><col style="width:9%"><col style="width:9%">
+    </colgroup>
+    <tr>
+      <td class="logo-cell" rowspan="2"><span class="logo-mark">E</span></td>
+      <td class="soplo">SOPLO</td>
+      <td class="maquina-cell" colspan="2">{{ maquina_nombre }}</td>
+      <td class="desc-cell" colspan="5">{{ producto_descripcion|default:"—" }}</td>
+      <td class="id-cell" colspan="2">ID: {{ aprovisionamiento.id }}</td>
+    </tr>
+    <tr>
+      <td class="auto-cell">{{ molde|default:"—" }}</td>
+      <td class="auto-cell" colspan="2">{{ tipo_maquina }}</td>
+      <td class="lbl" colspan="2">CÓDIGO DE PRODUCTO</td>
+      <td class="cant-cell" colspan="3">{{ producto_clave|default:"—" }}</td>
+      <td class="lbl" colspan="2">No.CAVIDAD</td>
+    </tr>
+    <tr>
+      <td class="lbl">ODF No.</td>
+      <td class="odf-cell" colspan="2">{{ odf_no|default:"—" }}</td>
+      <td class="cant-cell">{{ cantidad_total_fmt }}</td>
+      <td class="meta-label">META:</td>
+      <td class="meta-value">{{ meta_fmt }}</td>
+      <td class="lbl" colspan="2">TIEMPO DEL CICLO</td>
+      <td class="ciclo-value">{{ ciclo_fmt }}</td>
+      <td class="cav-val" colspan="2" rowspan="2">{{ cavidad|default:"—" }}</td>
+    </tr>
+    <tr>
+      <td class="lbl">LOTE:</td>
+      <td class="lote-cell" colspan="8">{{ lote|default:"—" }}</td>
+    </tr>
+  </table>
+
+  <!-- CÓDIGO DE DESPERDICIOS: cuadrícula de 5 columnas (5 filas en lugar de 9) -->
+  <table class="codes-table">
+    <colgroup><col style="width:20%"><col style="width:20%"><col style="width:20%"><col style="width:20%"><col style="width:20%"></colgroup>
+    <tr><td class="section-title" colspan="5">CÓDIGO DE DESPERDICIOS</td></tr>
+    <tr>
+      <td><span class="code-letter">A)</span> DESCENTRADO DE PARISON</td>
+      <td><span class="code-letter">F)</span> CUERPO NO HOMOGÉNEO</td>
+      <td><span class="code-letter">K)</span> CABELLOS</td>
+      <td><span class="code-letter">V)</span> FLASH</td>
+      <td><span class="code-letter">Y)</span> MALTRATADAS</td>
+    </tr>
+    <tr>
+      <td><span class="code-letter">B)</span> DEFORMACIÓN DE LA BASE</td>
+      <td><span class="code-letter">G)</span> FUERA DE TONO</td>
+      <td><span class="code-letter">L)</span> PERFORADA</td>
+      <td><span class="code-letter">W)</span> OPACAS O MANCHADAS</td>
+      <td><span class="code-letter">Z)</span> INCOMPLETAS</td>
+    </tr>
+    <tr>
+      <td><span class="code-letter">C)</span> MAL REBABEO</td>
+      <td><span class="code-letter">H)</span> BURBUJAS</td>
+      <td><span class="code-letter">M)</span> MATERIAL INADECUADO</td>
+      <td><span class="code-letter">X)</span> CUERDAS BARRIDAS</td>
+      <td></td>
+    </tr>
+    <tr>
+      <td><span class="code-letter">D)</span> CUELLO INCLINADO</td>
+      <td><span class="code-letter">I)</span> CON ACEITE</td>
+      <td><span class="code-letter">U)</span> RAYADAS</td>
+      <td></td>
+      <td></td>
+    </tr>
+    <tr>
+      <td><span class="code-letter">E)</span> CUERPO OVALADO</td>
+      <td><span class="code-letter">J)</span> PUNTOS NEGROS</td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>
+  </table>
+
+  <!-- CÓDIGOS DE PAROS -->
+  <table class="codes-table">
+    <colgroup><col style="width:9%"><col style="width:26%"><col style="width:9%"><col style="width:56%"></colgroup>
+    <tr><td class="section-title" colspan="4">CÓDIGOS DE PAROS</td></tr>
+    <tr>
+      <td class="paros-title">PLANEADOS</td>
+      <td class="paros-txt">1.- MANTENIMIENTO PREVENTIVO &nbsp; 2.- MUESTRAS DE PRODUCTOS</td>
+      <td class="paros-title">RUTINARIOS</td>
+      <td class="paros-txt">3.- CAMBIO DE MOLDE &nbsp;&nbsp; 4.- LIMPIEZA Y AJUSTE DE MÁQUINA</td>
+    </tr>
+    <tr>
+      <td class="paros-title">INESPERADOS</td>
+      <td class="paros-txt" colspan="3">
+        5.- MANTENIMIENTO CORRECTIVO &nbsp; 6.- FALTA DE ENERGÍA ELÉCTRICA &nbsp; 7.- FALTA DE MATERIA PRIMA &nbsp;
+        8.- FALTA DE PERSONAL &nbsp; 9.- FALTA DE O.D.F &nbsp; 10.- TALLER MECÁNICO
+      </td>
+    </tr>
+  </table>
+
+  <!-- REGISTRO: se estira para llenar el resto de la hoja -->
+  <table class="registro-table">
+    <colgroup>
+      <col style="width:4.8%">
+      <col style="width:5.37%"><col style="width:5.95%"><col style="width:2.88%"><col style="width:4.41%">
+      <col style="width:3.45%"><col style="width:2.5%">
+      <col style="width:10.56%">
+      <col style="width:3.65%"><col style="width:3.65%"><col style="width:3.65%">
+      <col style="width:4.22%"><col style="width:4.22%">
+      <col style="width:4.41%"><col style="width:4.41%"><col style="width:5.57%"><col style="width:5.57%">
+      <col style="width:5.76%"><col style="width:5.95%">
+      <col class="observaciones-col" style="width:9.02%">
+    </colgroup>
+    <thead>
+      <tr>
+        <th rowspan="2" class="fecha-col">FECHA</th>
+        <th colspan="4">CANTIDADES</th>
+        <th colspan="2">CICLO</th>
+        <th rowspan="2">NOMBRE COMPLETO<br>DEL OPERADOR</th>
+        <th colspan="3">TIEMPO EN HORAS</th>
+        <th colspan="2">CÓDIGO DE PARO</th>
+        <th colspan="4">CANTIDAD DE DESPERDICIO</th>
+        <th colspan="2">RELACIÓN DE<br>PRODUCTO TERMINADO</th>
+        <th rowspan="2" class="observaciones-col">OBSERVACIONES</th>
+      </tr>
+      <tr>
+        <th>PRODUCIDA</th><th>ACUMULADA</th><th>%</th><th>RESTO</th>
+        <th>(seg.)</th><th>T</th>
+        <th>INICIO</th><th>TERM.</th><th>EXTRA</th>
+        <th>CÓDIGO</th><th>TIEMPO</th>
+        <th class="diagonal-col">ENVASE Kgs</th><th class="diagonal-col">REBABA Kgs</th><th class="diagonal-col">MANGUERA Kgs</th><th class="diagonal-col">ARRANQUE Kgs</th>
+        <th>ENTREGADO</th><th>ACUMULADO</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for _ in filas_registro %}
+      <tr>
+        <td></td><td></td><td></td><td></td><td></td>
+        <td></td><td></td>
+        <td></td>
+        <td></td><td></td><td></td>
+        <td></td><td></td>
+        <td></td><td></td><td></td><td></td>
+        <td></td><td></td>
+        <td class="obs-cell"></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+</main>
+</body>
+</html>

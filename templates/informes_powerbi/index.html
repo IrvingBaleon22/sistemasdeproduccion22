@@ -1,0 +1,34 @@
+{% extends 'sistema_almacen/base.html' %}
+{% block title %}Centro de Reportes | Everest{% endblock %}
+{% block page_title %}<i class="fas fa-chart-line" style="color:#3b82f6"></i> Centro de Reportes y Dirección General{% endblock %}
+{% block breadcrumb %}Reportes{% endblock %}
+{% block content %}
+<ul class="nav nav-tabs mb-3 no-print" id="repTabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active fw-bold" data-bs-toggle="tab" data-bs-target="#tabDash" type="button" role="tab"><i class="fas fa-gauge-high me-1"></i>Dashboard Alta Dirección</button></li>
+  <li class="nav-item"><button class="nav-link fw-bold" data-bs-toggle="tab" data-bs-target="#tabOper" type="button" role="tab"><i class="fas fa-file-excel me-1"></i>Reportes operativos</button></li>
+</ul>
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tabDash" role="tabpanel">
+    {% include 'informes_powerbi/_dashboard_body.html' %}
+  </div>
+  <div class="tab-pane fade" id="tabOper" role="tabpanel">
+
+<div class="alert alert-primary border-0 shadow-sm"><i class="fas fa-link me-2"></i><strong>Visión integrada:</strong> los indicadores se construyen con las relaciones entre Pedidos/ODF, Aprovisionamiento, Producción, Máquinas, Paros, Scrap e Inventario.</div>
+<div class="row g-3 mb-4">
+<div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted">Cumplimiento producción</small><div class="fs-3 fw-bold text-primary">{{ operacion.cumplimiento }}%</div><small>{{ operacion.cantidad_producida }} / {{ operacion.cantidad_ordenada }} piezas</small></div></div></div>
+<div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted">Máquinas</small><div class="fs-3 fw-bold text-success">{{ operacion.maquinas_activas_count }} activas</div><small>{{ operacion.maquinas_inactivas_count }} inactivas</small></div></div></div>
+<div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted">Paros del mes</small><div class="fs-3 fw-bold text-warning">{{ operacion.horas_paro_mes }} h</div><small>{{ operacion.paros_mes }} registros · {{ operacion.paros_abiertos }} abiertos</small></div></div></div>
+<div class="col-6 col-xl-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted">Scrap del mes</small><div class="fs-3 fw-bold text-danger">{{ operacion.scrap_mes_kg }} kg</div><small>Relacionado a ODF cuando existe</small></div></div></div>
+</div>
+<div class="card border-0 shadow-sm mb-4"><div class="card-body"><h5 class="fw-bold"><i class="fas fa-diagram-project text-primary me-2"></i>Trazabilidad de ODF</h5><p class="text-muted small">Pedido → Aprovisionamiento → Programación → Producción → Scrap.</p><div class="row g-3">
+<div class="col-6 col-lg-3"><div class="p-3 rounded bg-light"><strong>{{ operacion.trazabilidad.odfs_con_aprovisionamiento }}</strong><br><small>ODF con aprovisionamiento</small></div></div>
+<div class="col-6 col-lg-3"><div class="p-3 rounded bg-light"><strong>{{ operacion.trazabilidad.odfs_con_programacion }}</strong><br><small>ODF programadas</small></div></div>
+<div class="col-6 col-lg-3"><div class="p-3 rounded bg-light"><strong>{{ operacion.trazabilidad.odfs_con_produccion }}</strong><br><small>ODF con producción</small></div></div>
+<div class="col-6 col-lg-3"><div class="p-3 rounded bg-light"><strong>{{ operacion.trazabilidad.odfs_con_scrap }}</strong><br><small>ODF con scrap</small></div></div></div></div></div>
+<h5 class="fw-bold mb-3"><i class="fas fa-file-excel text-success me-2"></i>Reportes operativos</h5><div class="row g-3">
+{% for key,label in datasets %}<div class="col-md-6 col-xl-4"><div class="card h-100 shadow-sm"><div class="card-body d-flex flex-column"><h5 class="fw-bold">{{ label }}</h5><p class="text-muted small flex-grow-1">Exportación para análisis, auditoría y respaldo. Incluye hoja de gráficos.</p><a class="btn btn-success" href="{% url 'export_excel' key %}"><i class="fas fa-file-excel me-2"></i>Exportar a Excel</a></div></div></div>{% endfor %}
+</div>
+<div class="alert alert-secondary border-0 mt-4"><i class="fas fa-robot me-2"></i><strong>Asistente IA:</strong> puede consultar estos indicadores, cruzar módulos y preparar análisis ejecutivos.</div>
+  </div>
+</div>
+{% endblock %}

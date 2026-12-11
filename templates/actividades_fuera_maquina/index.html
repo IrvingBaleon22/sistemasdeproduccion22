@@ -1,0 +1,245 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Actividades Fuera de Máquina - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-tasks me-2"></i>Actividades Fuera de Máquina
+{% endblock %}
+
+{% block breadcrumb %}Actividades{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Form Card -->
+    <div class="card mb-4 fade-in">
+        <div class="card-header {% if edit_actividad %}bg-warning{% else %}bg-primary{% endif %}">
+            <h5 class="mb-0">
+                <i class="fas {% if edit_actividad %}fa-edit{% else %}fa-plus-circle{% endif %} me-2"></i>
+                {% if edit_actividad %}Editar Actividad{% else %}Agregar Nueva Actividad{% endif %}
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{% url 'actividades_fuera_maquina:index' %}" class="needs-validation" novalidate>
+                {% csrf_token %}
+                {% if edit_actividad %}
+                <input type="hidden" name="action" value="edit">
+                <input type="hidden" name="actividad_id" value="{{ edit_actividad.id }}">
+                {% else %}
+                <input type="hidden" name="action" value="create">
+                {% endif %}
+                
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="fecha" class="form-label">
+                            <i class="fas fa-calendar me-1"></i>Fecha *
+                        </label>
+                        <input type="date" class="form-control" id="fecha" name="fecha" 
+                               value="{{ edit_actividad.fecha|date:'Y-m-d'|default:'' }}" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="hasta" class="form-label">
+                            <i class="fas fa-calendar-check me-1"></i>Hasta
+                        </label>
+                        <input type="date" class="form-control" id="hasta" name="hasta" 
+                               value="{{ edit_actividad.hasta|date:'Y-m-d'|default:'' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="descripcion_actividad" class="form-label">
+                            <i class="fas fa-tasks me-1"></i>Descripción de Actividad *
+                        </label>
+                        <select class="form-select" id="descripcion_actividad" name="descripcion_actividad" required>
+                            <option value="">Seleccione una actividad...</option>
+                            {% for value, label in actividad_choices %}
+                            <option value="{{ value }}" {% if edit_actividad.descripcion_actividad == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="row g-3 mt-2">
+                    <div class="col-md-3">
+                        <label for="cuadrilla" class="form-label">
+                            <i class="fas fa-users me-1"></i>Cuadrilla *
+                        </label>
+                        <select class="form-select" id="cuadrilla" name="cuadrilla" required>
+                            {% for value, label in cuadrilla_choices %}
+                            <option value="{{ value }}" {% if edit_actividad.cuadrilla == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="horas" class="form-label">
+                            <i class="fas fa-clock me-1"></i>Horas
+                        </label>
+                        <input type="number" class="form-control" id="horas" name="horas" min="0" max="24"
+                               value="{{ edit_actividad.horas|default:'0' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="minutos" class="form-label">
+                            <i class="fas fa-stopwatch me-1"></i>Minutos
+                        </label>
+                        <input type="number" class="form-control" id="minutos" name="minutos" min="0" max="59"
+                               value="{{ edit_actividad.minutos|default:'0' }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="total_display" class="form-label">
+                            <i class="fas fa-calculator me-1"></i>Total (hrs)
+                        </label>
+                        <input type="text" class="form-control" id="total_display" readonly 
+                               value="{{ edit_actividad.total|default:'0.00' }}">
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        {% if edit_actividad %}
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fas fa-save me-2"></i>Guardar Cambios
+                        </button>
+                        <a href="{% url 'actividades_fuera_maquina:index' %}" class="btn btn-secondary ms-2">
+                            <i class="fas fa-times me-2"></i>Cancelar
+                        </a>
+                        {% else %}
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Agregar Actividad
+                        </button>
+                        <button type="reset" class="btn btn-outline-secondary ms-2">
+                            <i class="fas fa-undo me-2"></i>Limpiar
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="row mt-2">
+                    <div class="col-md-12">
+                        <label for="notas" class="form-label">
+                            <i class="fas fa-comment me-1"></i>Notas
+                        </label>
+                        <textarea class="form-control" id="notas" name="notas" rows="2" placeholder="Observaciones adicionales...">{{ edit_actividad.notas|default:'' }}</textarea>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Dashboard Card -->
+    <div class="card fade-in" style="animation-delay: 0.1s;">
+        <div class="card-header bg-info">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-line me-2"></i>
+                    Dashboard - Actividades Registradas
+                </h5>
+                <span class="badge bg-light text-dark fs-6">
+                    <i class="fas fa-database me-1"></i>{{ actividades|length }} registros
+                </span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if actividades %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-calendar me-1"></i>Fecha</th>
+                            <th><i class="fas fa-tasks me-1"></i>Actividad</th>
+                            <th><i class="fas fa-users me-1"></i>Cuadrilla</th>
+                            <th><i class="fas fa-clock me-1"></i>Tiempo</th>
+                            <th><i class="fas fa-comment me-1"></i>Notas</th>
+                            <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for actividad in actividades %}
+                        <tr>
+                            <td>
+                                <span class="badge bg-secondary">{{ actividad.fecha|date:"d/m/Y" }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ actividad.get_descripcion_actividad_display }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary">Cuadrilla {{ actividad.cuadrilla }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ actividad.total|floatformat:2 }}</strong>
+                                <small class="text-muted">({{ actividad.horas }}h {{ actividad.minutos }}m)</small>
+                            </td>
+                            <td>{{ actividad.notas|truncatechars:30|default:"-" }}</td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="?edit={{ actividad.id }}" 
+                                       class="btn btn-sm btn-warning"
+                                       data-bs-toggle="tooltip" 
+                                       title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <form method="post" action="{% url 'actividades_fuera_maquina:index' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="actividad_id" value="{{ actividad.id }}">
+                                        <button type="submit" 
+                                                class="btn btn-sm btn-danger"
+                                                data-bs-toggle="tooltip" 
+                                                title="Eliminar"
+                                                onclick="return confirm('¿Está seguro de eliminar esta actividad?')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-tasks"></i>
+                <h5>No hay actividades registradas</h5>
+                <p class="text-muted">Comienza agregando tu primera actividad</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-calculate total hours
+    const horasInput = document.getElementById('horas');
+    const minutosInput = document.getElementById('minutos');
+    
+    function calculateTotal() {
+        const horas = parseInt(horasInput?.value) || 0;
+        const minutos = parseInt(minutosInput?.value) || 0;
+        const total = horas + (minutos / 60);
+        const totalDisplay = document.getElementById('total_display');
+        if (totalDisplay) {
+            totalDisplay.value = total.toFixed(2);
+        }
+    }
+    
+    if (horasInput) horasInput.addEventListener('input', calculateTotal);
+    if (minutosInput) minutosInput.addEventListener('input', calculateTotal);
+    
+    // Form validation
+    (function() {
+        'use strict';
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,452 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Paros de Maquinaria - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-triangle-exclamation me-2"></i>Paros de Maquinaria
+{% endblock %}
+
+{% block breadcrumb %}Paros{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Form Card -->
+    <div class="card mb-4 fade-in">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-plus-circle me-2"></i>
+                Nuevo Paro de Maquinaria
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" id="paroForm" class="needs-validation" novalidate>
+                {% csrf_token %}
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="form-floating">
+                            <select name="maquina" id="maquina" class="form-select" required>
+                                <option value="">Seleccione una máquina...</option>
+                                {% for m in maquinas %}
+                                <option value="{{ m.id }}" {% if maquina_actual == m.id|stringformat:"s" %}selected{% endif %}>{{ m.nombre }}{% if m.tecnologia %} ({{ m.tecnologia }}){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="maquina">
+                                <i class="fas fa-industry me-2"></i>Máquina
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="form-floating">
+                            <select name="motivo" id="motivo" class="form-select" required>
+                                <option value="">Seleccione el motivo del paro...</option>
+                                {% for mt in motivos %}
+                                <option value="{{ mt.id }}" data-codigo="{{ mt.codigo }}" data-categoria="{{ mt.categoria }}" data-area="{{ mt.area }}" {% if motivo_actual == mt.id|stringformat:"s" %}selected{% endif %}>{{ mt.codigo }} - {{ mt.titulo }}  ·  {{ mt.categoria }} / {{ mt.area }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="motivo">
+                                <i class="fas fa-list-check me-2"></i>Motivo del paro
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <input type="date" name="fecha" id="fecha" class="form-control" required
+                                   placeholder="Fecha del paro" value="">
+                            <label for="fecha">
+                                <i class="fas fa-calendar me-2"></i>Fecha
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-4 mt-2">
+                    <div class="col-md-2">
+                        <div class="form-floating">
+                            <input type="text" id="codigoMotivo" class="form-control bg-light" readonly placeholder="Código" tabindex="-1">
+                            <label for="codigoMotivo"><i class="fas fa-code me-2"></i>Código</label>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="form-floating">
+                            <input type="text" id="categoriaMotivo" class="form-control bg-light" readonly placeholder="Categoría" tabindex="-1">
+                            <label for="categoriaMotivo"><i class="fas fa-tag me-2"></i>Categoría (automática)</label>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div class="form-floating">
+                            <input type="text" id="areaMotivo" class="form-control bg-light" readonly placeholder="Área" tabindex="-1">
+                            <label for="areaMotivo"><i class="fas fa-map-marker-alt me-2"></i>Área (automática)</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-4 mt-2">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <textarea name="descripcion" id="descripcion" class="form-control" rows="2" 
+                                      placeholder="Descripción del paro" style="height: 80px;"></textarea>
+                            <label for="descripcion">
+                                <i class="fas fa-align-left me-2"></i>Descripción (opcional)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <textarea name="descripcion_de_paro" id="descripcion_de_paro" class="form-control" rows="2" 
+                                      placeholder="Descripción detallada del paro" style="height: 80px;"></textarea>
+                            <label for="descripcion_de_paro">
+                                <i class="fas fa-list-alt me-2"></i>Descripción de Paro
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <!-- ODT / Justificación -->
+                <div class="row g-4 mt-2">
+                    <div class="col-md-6">
+                        <label for="odt" class="form-label fw-semibold">
+                            <i class="fas fa-file-circle-check me-2"></i>ODT / ODF de origen
+                            <span class="badge bg-secondary ms-1">Opcional</span>
+                        </label>
+                        <div class="input-group">
+                            <input type="text" name="odt" id="odt" class="form-control"
+                                   list="odtOpciones" placeholder="Capture o seleccione la ODT / ODF">
+                            <button type="button" class="btn btn-outline-primary" id="btnValidarOdt">
+                                <i class="fas fa-check-double me-1"></i>Validar
+                            </button>
+                        </div>
+                        <datalist id="odtOpciones">
+                            {% for opcion in odt_opciones %}
+                            <option value="{{ opcion.valor }}">{{ opcion.pedido }} | {{ opcion.odf }} | {{ opcion.clave_pt }}</option>
+                            {% endfor %}
+                        </datalist>
+                        <div id="odtEstado" class="form-text">
+                            Opcional. Si captura una ODT/ODF, el sistema la validará contra las órdenes de producción existentes.
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="justificacion_paro" class="form-label fw-semibold">
+                            <i class="fas fa-clipboard-check me-2"></i>Justificación del paro
+                        </label>
+                        <textarea name="justificacion_paro" id="justificacion_paro" class="form-control"
+                                  rows="2" placeholder="Explique por qué la máquina estuvo parada y cómo se relaciona con la ODT" required></textarea>
+                    </div>
+                </div>
+                <div id="odtDetalle" class="alert alert-light border mt-3 d-none">
+                    <div class="fw-bold mb-1"><i class="fas fa-link me-2"></i>Orden relacionada</div>
+                    <div id="odtDetalleTexto"></div>
+                </div>
+
+                <div class="row g-4 mt-2">
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <input type="datetime-local" name="desde" id="desde" class="form-control"
+                                   placeholder="Inicio" value="">
+                            <label for="desde">
+                                <i class="fas fa-play me-2"></i>Inicio
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <input type="datetime-local" name="hasta" id="hasta" class="form-control"
+                                   placeholder="Final (dejar vacío mientras siga parada)" value="">
+                            <label for="hasta">
+                                <i class="fas fa-stop me-2"></i>Final
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <select name="yturno" id="yturno" class="form-select" required>
+                                <option value="">Se asigna automáticamente con Inicio</option>
+                                {% for codigo, etiqueta in turnos %}
+                                <option value="{{ codigo }}" {% if turno_actual == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+                                {% endfor %}
+                            </select>
+                            <label for="yturno">
+                                <i class="fas fa-clock me-2"></i>Turno
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <textarea name="observaciones" id="observaciones" class="form-control" rows="1" 
+                                      placeholder="Observaciones" style="height: 60px;"></textarea>
+                            <label for="observaciones">
+                                <i class="fas fa-comment me-2"></i>Observaciones
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-warning text-white">
+                        <i class="fas fa-save me-2"></i>Agregar Paro
+                    </button>
+                    <button type="reset" class="btn btn-outline-secondary ms-2">
+                        <i class="fas fa-undo me-2"></i>Limpiar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Catálogo de motivos: código, categoría y área -->
+    <div class="card fade-in mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2" style="background:#001066;color:#fff;">
+            <h5 class="mb-0"><i class="fas fa-book me-2"></i>Catálogo de motivos de paro
+                <span class="badge bg-light text-dark ms-2">{{ motivos|length }}</span></h5>
+            <button class="btn btn-sm btn-light" type="button" data-bs-toggle="collapse" data-bs-target="#catalogoParos" aria-expanded="false">
+                <i class="fas fa-eye me-1"></i>Ver / ocultar
+            </button>
+        </div>
+        <div class="collapse" id="catalogoParos">
+            <div class="table-responsive" style="max-height:420px;overflow:auto;">
+                <table class="table table-sm table-hover mb-0 align-middle">
+                    <thead class="table-light" style="position:sticky;top:0;">
+                        <tr><th>Código</th><th>Motivo</th><th>Categoría</th><th>Área</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for mt in motivos %}
+                        <tr>
+                            <td><span class="badge bg-warning text-dark">{{ mt.codigo }}</span></td>
+                            <td>{{ mt.titulo }}</td>
+                            <td>{% if mt.categoria == 'Inesperado' %}<span class="badge bg-danger">{{ mt.categoria }}</span>{% elif mt.categoria == 'Planeado' %}<span class="badge bg-info text-dark">{{ mt.categoria }}</span>{% elif mt.categoria == 'Rutinario' %}<span class="badge bg-secondary">{{ mt.categoria }}</span>{% else %}{{ mt.categoria }}{% endif %}</td>
+                            <td>{{ mt.area }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card fade-in" style="animation-delay: 0.1s;">
+        <div class="card-header" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Lista de Paros de Maquinaria
+                </h5>
+                <span class="badge bg-light text-dark fs-6 py-2 px-3">
+                    <i class="fas fa-database me-1"></i>{{ paros|length }} registros
+                </span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if paros %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-code me-1"></i>Código</th>
+                            <th><i class="fas fa-list-check me-1"></i>Motivo</th>
+                            <th><i class="fas fa-industry me-1"></i>Máquina</th>
+                            <th><i class="fas fa-calendar me-1"></i>Fecha</th>
+                            <th><i class="fas fa-tag me-1"></i>Categoría</th>
+                            <th><i class="fas fa-map-marker-alt me-1"></i>Área</th>
+                            <th><i class="fas fa-play me-1"></i>Desde</th>
+                            <th><i class="fas fa-stop me-1"></i>Hasta</th>
+                            <th><i class="fas fa-clock me-1"></i>Tiempo</th>
+                            <th><i class="fas fa-user me-1"></i>Turno</th>
+                            <th><i class="fas fa-file-circle-check me-1"></i>ODT</th>
+                            <th><i class="fas fa-circle-check me-1"></i>Validación</th>
+                            <th><i class="fas fa-comment me-1"></i>Justificación</th>
+                            <th><i class="fas fa-comment me-1"></i>Obs.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for paro in paros %}
+                        <tr>
+                            <td>
+                                <span class="badge bg-warning text-dark">{{ paro.codigo }}</span>
+                            </td>
+                            <td>{% if paro.motivo %}{{ paro.motivo.titulo }}{% else %}<span class="text-muted">{{ paro.categoria }}</span>{% endif %}</td>
+                            <td>{% if paro.maquina %}{{ paro.maquina.nombre }}{% else %}<span class="text-muted">Sin máquina</span>{% endif %}</td>
+                            <td>{{ paro.fecha|date:'d/m/Y' }}</td>
+                            <td>{% if paro.categoria == 'Inesperado' %}<span class="badge bg-danger">{{ paro.categoria }}</span>{% elif paro.categoria == 'Planeado' %}<span class="badge bg-info text-dark">{{ paro.categoria }}</span>{% elif paro.categoria == 'Rutinario' %}<span class="badge bg-secondary">{{ paro.categoria }}</span>{% else %}{{ paro.categoria }}{% endif %}</td>
+                            <td>{{ paro.area }}</td>
+                            <td>{{ paro.desde|date:'d/m H:i'|default:"-" }}</td>
+                            <td>{{ paro.hasta|date:'d/m H:i'|default:"-" }}</td>
+                            <td>
+                                <span class="badge bg-danger">{{ paro.horas }} h {{ paro.minutos }} min</span>
+                                <small class="d-block text-muted">{% if not paro.hasta and paro.desde %}<span class="paro-elapsed" data-start="{{ paro.desde|date:'c' }}">Calculando…</span> en curso{% else %}{{ paro.total }} h{% endif %}</small>
+                            </td>
+                            <td>{% if paro.yturno %}{{ paro.yturno|cut:"turno" }}{% else %}-{% endif %}</td>
+                            <td>
+                                {% if paro.odt %}
+                                <span class="badge bg-primary">{{ paro.odt }}</span>
+                                {% if paro.programacion_id %}<a href="{% url 'programa_produccion:captura' paro.programacion_id %}" class="badge bg-success text-decoration-none d-block mt-1" title="Capturado desde Programa de Producción"><i class="fas fa-link me-1"></i>Programa</a>{% endif %}
+                                {% else %}-{% endif %}
+                            </td>
+                            <td>
+                                {% if paro.odt_validada %}
+                                <span class="badge bg-success"><i class="fas fa-check me-1"></i>Validada</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Pendiente</span>
+                                {% endif %}
+                            </td>
+                            <td title="{{ paro.justificacion_paro }}">{{paro.justificacion_paro|truncatechars:28|default:"-"}}</td>
+                            <td>{{paro.observaciones|truncatechars:20|default:"-"}}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-check-circle"></i>
+                <h5>No hay paros registrados</h5>
+                <p class="text-muted">Excelente, no hay paros de maquinaria</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set default date to today
+    const fechaInput = document.getElementById('fecha');
+    if (fechaInput && !fechaInput.value) {
+        const today = new Date().toISOString().split('T')[0];
+        fechaInput.value = today;
+    }
+    
+    // Motivo del paro -> llena código, categoría y área desde el catálogo.
+    const motivoSel = document.getElementById('motivo');
+    function actualizarMotivo() {
+        const opt = motivoSel.options[motivoSel.selectedIndex];
+        document.getElementById('codigoMotivo').value = opt && opt.value ? opt.dataset.codigo : '';
+        document.getElementById('categoriaMotivo').value = opt && opt.value ? opt.dataset.categoria : '';
+        document.getElementById('areaMotivo').value = opt && opt.value ? opt.dataset.area : '';
+    }
+    motivoSel?.addEventListener('change', actualizarMotivo);
+    document.getElementById('paroForm')?.addEventListener('reset', () => setTimeout(actualizarMotivo, 0));
+    actualizarMotivo();
+
+    // Validación de ODT contra las órdenes existentes.
+    const odtInput = document.getElementById('odt');
+    const btnValidarOdt = document.getElementById('btnValidarOdt');
+    const odtEstado = document.getElementById('odtEstado');
+    const odtDetalle = document.getElementById('odtDetalle');
+    const odtDetalleTexto = document.getElementById('odtDetalleTexto');
+    const form = document.getElementById('paroForm');
+    const inicioInput = document.getElementById('desde');
+    const turnoSelect = document.getElementById('yturno');
+    function asignarTurno() {
+        if (!inicioInput || !inicioInput.value || !turnoSelect) return;
+        const hora = Number(inicioInput.value.slice(11, 13));
+        const turno = (hora >= 6 && hora < 14) ? 'turno1' : ((hora >= 14 && hora < 22) ? 'turno2' : 'turno3');
+        turnoSelect.value = turno;
+    }
+    inicioInput?.addEventListener('change', asignarTurno);
+    inicioInput?.addEventListener('input', asignarTurno);
+    asignarTurno();
+    function actualizarTiemposParo() {
+        document.querySelectorAll('.paro-elapsed[data-start]').forEach(function(el) {
+            const start = Date.parse(el.dataset.start);
+            if (!Number.isFinite(start)) return;
+            let seconds = Math.max(0, Math.floor((Date.now() - start) / 1000));
+            const days = Math.floor(seconds / 86400); seconds %= 86400;
+            const hours = Math.floor(seconds / 3600); seconds %= 3600;
+            const minutes = Math.floor(seconds / 60); seconds %= 60;
+            el.textContent = (days ? days + ' d ' : '') + String(hours).padStart(2,'0') + ':' + String(minutes).padStart(2,'0') + ':' + String(seconds).padStart(2,'0');
+        });
+    }
+    actualizarTiemposParo(); setInterval(actualizarTiemposParo, 1000);
+    let odtValida = false;
+
+    async function validarODT() {
+        const valor = (odtInput.value || '').trim();
+        if (!valor) {
+            odtValida = false;
+            odtEstado.className = 'form-text';
+            odtEstado.textContent = 'La ODT/ODF es opcional. Puede registrar el paro sin una orden de origen.';
+            odtDetalle.classList.add('d-none');
+            odtInput.classList.remove('is-valid', 'is-invalid');
+            return true;
+        }
+        btnValidarOdt.disabled = true;
+        btnValidarOdt.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Validando...';
+        try {
+            const url = `{% url 'paros_maquinaria:validar_odt' %}?odt=${encodeURIComponent(valor)}`;
+            const response = await fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            const data = await response.json();
+            odtValida = !!data.encontrada;
+            if (odtValida) {
+                odtEstado.className = 'form-text text-success fw-semibold';
+                odtEstado.innerHTML = '<i class="fas fa-circle-check me-1"></i>' + data.mensaje;
+                odtDetalleTexto.innerHTML = `<strong>Pedido:</strong> ${data.pedido || '-'} &nbsp;|&nbsp; <strong>ODF:</strong> ${data.odf || '-'} &nbsp;|&nbsp; <strong>PT:</strong> ${data.clave_pt || '-'} ${data.maquina ? '&nbsp;|&nbsp; <strong>Máquina:</strong> ' + data.maquina : ''}`;
+                odtDetalle.classList.remove('d-none');
+                odtInput.classList.remove('is-invalid');
+                odtInput.classList.add('is-valid');
+            } else {
+                odtEstado.className = 'form-text text-danger fw-semibold';
+                odtEstado.innerHTML = '<i class="fas fa-circle-xmark me-1"></i>' + data.mensaje;
+                odtDetalle.classList.add('d-none');
+                odtInput.classList.remove('is-valid');
+                odtInput.classList.add('is-invalid');
+            }
+        } catch (error) {
+            odtValida = false;
+            odtEstado.className = 'form-text text-danger';
+            odtEstado.textContent = 'No fue posible validar la ODT. Revise que el servidor esté disponible.';
+        } finally {
+            btnValidarOdt.disabled = false;
+            btnValidarOdt.innerHTML = '<i class="fas fa-check-double me-1"></i>Validar';
+        }
+        return odtValida;
+    }
+
+    btnValidarOdt?.addEventListener('click', validarODT);
+    odtInput?.addEventListener('input', function() {
+        odtValida = false;
+        this.classList.remove('is-valid', 'is-invalid');
+        if (!this.value.trim()) {
+            odtEstado.className = 'form-text';
+            odtEstado.textContent = 'Sin ODT/ODF: el paro puede registrarse y quedará como pendiente de validación.';
+        }
+    });
+    odtInput?.addEventListener('blur', function() {
+        if (this.value.trim()) validarODT();
+    });
+
+    // La ODT/ODF es opcional. Si se captura, debe ser válida; si se deja
+    // vacía, el paro se registra como "Sin ODT" y conserva su justificación.
+    (function() {
+        'use strict';
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', async function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    form.classList.add('was-validated');
+                    return;
+                }
+
+                asignarTurno();
+                const referencia = (odtInput.value || '').trim();
+                if (referencia && !odtValida) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    const valida = await validarODT();
+                    if (!valida) {
+                        odtInput.focus();
+                        return false;
+                    }
+                    // Reenviar una vez que la ODT/ODF quedó validada.
+                    form.submit();
+                    return false;
+                }
+
+                // Sin ODT: permitir el registro normal.
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+});
+</script>
+{% endblock %}
+

@@ -1,0 +1,17 @@
+{% load programa_tags %}
+<!-- Turnos column for main table -->
+<td>
+    <div class="turnos-row d-flex gap-1">
+        {% with "turno1|turno2|turno3"|split:"|" as turnos %}
+            {% for choice in turnos %}
+                <input type="number" class="form-control form-control-sm turno-input" 
+                       data-programacion="{{ prog.id }}" 
+                       data-turno="{{ choice }}" 
+                       value="0" 
+                       min="0" style="width: 45px; font-size: 0.75rem;" 
+                       onchange="updateTurnoInline(this)">
+            {% endfor %}
+        {% endwith %}
+    </div>
+    <small class="text-muted">T1 T2 T3</small>
+</td>

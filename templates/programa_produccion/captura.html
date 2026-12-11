@@ -1,0 +1,375 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Captura Producción - {{ pedido.pedido }}{% endblock %}
+{% block page_title %}<i class="fas fa-industry"></i> Captura Producción{% endblock %}
+{% block breadcrumb %}Programa de Producción / Captura{% endblock %}
+
+{% block extra_css %}
+<style>
+  .cap-head { background:#cce7f6; border-radius:10px; padding:.75rem 1rem; margin-bottom:1rem; }
+  .cap-head .k { color:#001066; font-weight:700; margin-right:.25rem; }
+  .cap-head .v { color:#8b0000; font-weight:700; margin-right:1.25rem; }
+  .navy { background:#001066; color:#fff; font-weight:700; text-align:center; padding:.25rem .5rem; font-size:.85rem; }
+  .cap-card { background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.08); padding:1rem; margin-bottom:1rem; }
+  .cap-num { font-size:1.4rem; font-weight:700; color:#001066; text-align:center; }
+  .cap-meta { color:#8b0000; }
+  .cap-pct { color:#e00; font-size:1.6rem; font-weight:800; text-align:center; }
+  .hist { border:1px solid #001066; min-height:320px; max-height:460px; overflow:auto; background:#fff; }
+  .hist table { width:100%; font-size:.85rem; }
+  .hist td, .hist th { padding:.15rem .5rem; }
+  .hist .qty { color:#e8590c; font-weight:700; }
+  .lbl { color:#001066; font-weight:700; font-size:.85rem; margin-bottom:.15rem; display:block; }
+  .cap-tabs { display:flex; gap:.5rem; margin-bottom:1rem; border-bottom:2px solid #001066; padding-bottom:.5rem; }
+  .cap-tab { background:#fff; color:#001066; border:2px solid #001066; border-radius:8px; padding:.5rem 1.25rem;
+             font-weight:700; font-size:1rem; cursor:pointer; transition:all .15s; }
+  .cap-tab:hover { background:#e3ecff; }
+  .cap-tab.active { background:#001066; color:#fff; box-shadow:0 2px 6px rgba(0,16,102,.35); }
+  .tab-pane .cap-card { border:1px solid #d6dcf0; }
+  /* Registros de Scrap / Paros con el formato de la captura original (Power Apps) */
+  .pa-box { border:1px solid #001066; background:#fff; min-height:240px; max-height:420px; overflow:auto; margin-top:.75rem; }
+  .pa-table { width:100%; border-collapse:collapse; font-size:.8rem; color:#111; }
+  .pa-table thead th { position:sticky; top:0; background:#fff; color:#0b3aa8; font-weight:700; font-size:.85rem;
+                       text-align:center; padding:.35rem .4rem; border-bottom:2px solid #001066; white-space:nowrap; }
+  .pa-table tbody td { text-align:center; padding:.22rem .4rem; border-bottom:1px solid #001066; border-top:1px solid #001066; vertical-align:middle; }
+  .pa-table tbody tr:first-child td { border-top:none; }
+  .pa-table td.l, .pa-table th.l { text-align:left; }
+  .pa-table tbody tr:hover { background:#f1f5ff; }
+  .pa-empty { text-align:center; color:#6c757d; padding:1.25rem; font-size:.85rem; }
+  .spec-in { max-width:110px; margin:0 auto; text-align:center; font-weight:700; color:#001066; }
+  .spec-in.dirty { border-color:#e8590c; box-shadow:0 0 0 .15rem rgba(232,89,12,.2); }
+  .spec-in.saved { border-color:#198754; box-shadow:0 0 0 .15rem rgba(25,135,84,.2); }
+</style>
+{% endblock %}
+
+{% block content %}
+{% csrf_token %}
+<div class="mb-2">
+  <a href="{% url 'programa_produccion:index' %}" class="btn btn-outline-primary btn-sm"><i class="fas fa-arrow-left me-1"></i>Regresar al programa</a>
+</div>
+
+<div class="cap-head">
+  <span class="k">Pedido:</span><span class="v">{{ pedido.pedido }}</span>
+  <span class="k">ODF:</span><span class="v">{{ pedido.odf|default:"-" }}</span>
+  <span class="k">Lote:</span><span class="v">{{ pedido.lote|default:"-" }}</span>
+  <span class="k">Máquina:</span><span class="v">{{ prog.maquina.nombre }}</span><br>
+  <span class="k">Clave:</span><span class="v">{{ clave }}</span>
+  <span class="k">Descripción:</span><span class="v">{{ descripcion }}</span>
+</div>
+
+<div class="cap-tabs" role="tablist">
+  <button class="cap-tab active" data-bs-toggle="tab" data-bs-target="#tabProd" type="button" role="tab">
+    <i class="fas fa-industry me-1"></i>Captura Producción</button>
+  <button class="cap-tab" data-bs-toggle="tab" data-bs-target="#tabParosScrap" type="button" role="tab">
+    <i class="fas fa-triangle-exclamation me-1"></i>Paros y Scrap</button>
+</div>
+
+<div class="tab-content">
+<!-- ===================== CAPTURA PRODUCCIÓN ===================== -->
+<div class="tab-pane fade show active" id="tabProd">
+ <div class="row g-3">
+  <div class="col-lg-8">
+    <div class="cap-card">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="lbl">Cantidad producida</label>
+          <input type="number" min="0" id="cap_cantidad" class="form-control">
+        </div>
+        <div class="col-md-8">
+          <div class="row g-0 text-center">
+            <div class="col-3"><div class="navy">Meta</div><div class="cap-num cap-meta" id="r_meta">{{ meta }}</div></div>
+            <div class="col-3"><div class="navy">%</div><div class="cap-pct" id="r_pct">{{ resumen.porcentaje }}%</div></div>
+            <div class="col-2"><div class="navy">Ordenada</div><div class="cap-num" id="r_ord">{{ resumen.ordenada }}</div></div>
+            <div class="col-2"><div class="navy">Acumulada</div><div class="cap-num" id="r_acum">{{ resumen.acumulada }}</div></div>
+            <div class="col-2"><div class="navy">Saldo</div><div class="cap-num" id="r_saldo">{{ resumen.saldo }}</div></div>
+          </div>
+        </div>
+      </div>
+      <hr>
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="lbl">Fecha</label>
+          <input type="date" id="cap_fecha" class="form-control" value="{{ hoy }}">
+        </div>
+        <div class="col-md-3">
+          <div class="navy">Inicio</div>
+          <div class="input-group input-group-sm">
+            <input type="number" min="0" max="23" id="cap_ihrs" class="form-control" placeholder="Hrs">
+            <input type="number" min="0" max="59" id="cap_imin" class="form-control" placeholder="Min">
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="navy">Término</div>
+          <div class="input-group input-group-sm">
+            <input type="number" min="0" max="23" id="cap_thrs" class="form-control" placeholder="Hrs">
+            <input type="number" min="0" max="59" id="cap_tmin" class="form-control" placeholder="Min">
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="navy">T.H. Trab</div>
+          <input type="number" step="0.01" min="0" id="cap_hrs" class="form-control form-control-sm" placeholder="Auto">
+        </div>
+        <div class="col-12">
+          <label class="lbl">Operador en máquina</label>
+          <input type="text" id="cap_operador" class="form-control form-control-sm" list="listaOperadores" maxlength="100" placeholder="Nombre del operador que está en la máquina" autocomplete="off">
+          <datalist id="listaOperadores">{% for nombre in operadores_catalogo %}<option value="{{ nombre }}">{% endfor %}</datalist>
+        </div>
+        <div class="col-12">
+          <label class="lbl">Observaciones</label>
+          <textarea id="cap_notas" class="form-control" rows="2" placeholder="INICIA PEDIDO / CONTINUA / TERMINA PEDIDO"></textarea>
+        </div>
+        <div class="col-12 text-end">
+          <button class="btn btn-success" id="btnGuardarCaptura"><i class="fas fa-save me-1"></i>Guardar</button>
+        </div>
+      </div>
+    </div>
+    <div class="cap-card">
+      <div class="navy mb-2" style="text-align:left">Especificaciones</div>
+      <div class="row text-center g-2 align-items-end">
+        <div class="col-3"><span class="lbl">ID</span><span id="sp_id">{{ spec.id|default:"-" }}</span></div>
+        <div class="col-3"><label class="lbl" for="sp_ciclo">Ciclo (seg)</label>
+          <input type="number" step="0.01" min="0.01" max="9999" id="sp_ciclo" class="form-control form-control-sm spec-in" value="{{ spec.ciclo|floatformat:'-2' }}"></div>
+        <div class="col-3"><label class="lbl" for="sp_cav">Cavidad</label>
+          <input type="number" step="1" min="1" max="999" id="sp_cav" class="form-control form-control-sm spec-in" value="{{ spec.cavidades }}"></div>
+        <div class="col-3"><span class="lbl">Peso (g)</span><span id="sp_peso" style="color:#8b0000;font-weight:700">{{ spec.peso|floatformat:'-2' }}</span></div>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-2">
+        <div class="text-muted small">ID programación: {{ prog.id }}</div>
+        <div><span id="sp_msg" class="small me-2"></span>
+          <button class="btn btn-sm btn-primary" id="btnGuardarSpec" type="button" disabled><i class="fas fa-save me-1"></i>Guardar ciclo y cavidad</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="d-flex justify-content-between align-items-center mb-1">
+      <strong style="color:#001066">Historial registros</strong>
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="swEliminar"><label class="form-check-label small" for="swEliminar">Eliminar</label></div>
+    </div>
+    <div class="hist">
+      <table><thead><tr class="navy"><th>Fecha</th><th>Cantidad</th><th>Hrs T</th><th>Operador</th><th>Observaciones</th><th></th></tr></thead><tbody id="histProd"></tbody></table>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- ===================== PAROS Y SCRAP ===================== -->
+<div class="tab-pane fade" id="tabParosScrap">
+ <div class="row g-3">
+  <div class="col-lg-6">
+    <div class="cap-card">
+      <div class="navy mb-2">Scrap</div>
+      <div class="row g-2">
+        <div class="col-md-6"><label class="lbl">Fecha</label><input type="date" id="sc_fecha" class="form-control form-control-sm" value="{{ hoy }}"></div>
+        <div class="col-md-6"><label class="lbl">Turno</label>
+          <select id="sc_turno" class="form-select form-select-sm"><option value="">Seleccionar...</option>{% for v, l in turnos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="lbl">Código</label>
+          <select id="sc_codigo" class="form-select form-select-sm"><option value="">Seleccionar...</option>
+            {% for c in codigos_scrap %}<option value="{{ c.id }}" data-desc="{{ c.descripcion }}" data-cat="{{ c.categoria }}">{{ c.codigo }} - {{ c.descripcion }} ({{ c.categoria }})</option>{% endfor %}
+          </select></div>
+        <div class="col-md-6"><span class="lbl">Scrap</span><span id="sc_desc">-</span></div>
+        <div class="col-md-6"><span class="lbl">Merma</span><span id="sc_merma">-</span></div>
+        <div class="col-md-4"><label class="lbl">Cantidad en Kgs</label><input type="number" step="0.01" min="0" id="sc_kgs" class="form-control form-control-sm"></div>
+        <div class="col-md-8"><label class="lbl">Notas</label><input type="text" id="sc_notas" class="form-control form-control-sm"></div>
+        <div class="col-12 text-end"><button class="btn btn-sm btn-success" id="btnGuardarScrap"><i class="fas fa-save me-1"></i>Guardar scrap</button></div>
+      </div>
+    </div>
+    <div class="pa-box">
+      <table class="pa-table"><thead><tr><th>Fecha</th><th class="l">Scrap</th><th>Máquina</th><th>Kgs</th><th>Pzs</th><th>Merma</th><th class="l">Notas</th><th>Turno</th><th></th></tr></thead><tbody id="histScrap"></tbody></table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="cap-card">
+      <div class="navy mb-2">Paros</div>
+      <div class="row g-2">
+        <div class="col-md-6"><label class="lbl">Fecha</label><input type="date" id="pa_fecha" class="form-control form-control-sm" value="{{ hoy }}"></div>
+        <div class="col-md-6"><label class="lbl">Turno</label>
+          <select id="pa_turno" class="form-select form-select-sm"><option value="">Seleccionar...</option>{% for v, l in turnos %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="lbl">Paro</label>
+          <select id="pa_motivo" class="form-select form-select-sm"><option value="">Seleccionar...</option>
+            {% for m in catalogo_paros %}<option value="{{ m.id }}" data-cod="{{ m.codigo }}" data-cat="{{ m.categoria }}" data-area="{{ m.area }}">{{ m.codigo }} - {{ m.titulo }} · {{ m.categoria }} / {{ m.area }}</option>{% endfor %}
+          </select></div>
+        <div class="col-4"><span class="lbl">Código</span><span id="pa_cod">-</span></div>
+        <div class="col-4"><span class="lbl">Categoría</span><span id="pa_cat" class="badge bg-secondary">-</span></div>
+        <div class="col-4"><span class="lbl">Área</span><span id="pa_area">-</span></div>
+        <div class="col-md-3"><label class="lbl">Hrs</label><input type="number" min="0" value="0" id="pa_hrs" class="form-control form-control-sm"></div>
+        <div class="col-md-3"><label class="lbl">Min</label><input type="number" min="0" max="59" value="0" id="pa_min" class="form-control form-control-sm"></div>
+        <div class="col-md-6"><span class="lbl">Total (h)</span><strong id="pa_total" style="color:#8b0000">0.00</strong></div>
+        <div class="col-12"><label class="lbl">Notas</label><input type="text" id="pa_notas" class="form-control form-control-sm"></div>
+        <div class="col-12 text-end"><button class="btn btn-sm btn-success" id="btnGuardarParo"><i class="fas fa-save me-1"></i>Guardar paro</button></div>
+      </div>
+    </div>
+    <div class="pa-box">
+      <table class="pa-table"><thead><tr><th>Fecha</th><th class="l">Paro</th><th>Área</th><th>Tiempo</th><th class="l">Notas</th><th>Turno</th><th>Hrs</th><th>Min</th><th></th></tr></thead><tbody id="histParos"></tbody></table>
+    </div>
+  </div>
+ </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const PK = {{ prog.id }};
+const BASE = `/programa_produccion/captura/${PK}/`;
+const CSRF = document.querySelector('[name=csrfmiddlewaretoken]').value;
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtFecha = iso => { const [y,m,d] = iso.split('-'); return `${d}/${MESES[+m-1]}/${y.slice(2)}`; };
+const fmtNum = n => Number(n).toLocaleString('es-MX');
+
+async function post(url, body) {
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':CSRF}, body: JSON.stringify(body || {})});
+  const d = await r.json().catch(() => ({success:false, message:'Respuesta inválida del servidor'}));
+  if (!r.ok || d.success === false) throw new Error(d.message || 'Error al guardar');
+  return d;
+}
+const get = url => fetch(url, {headers:{'Accept':'application/json'}}).then(r => r.json());
+
+function pintarResumen(r) {
+  document.getElementById('r_ord').textContent = fmtNum(r.ordenada);
+  document.getElementById('r_acum').textContent = fmtNum(r.acumulada);
+  document.getElementById('r_saldo').textContent = fmtNum(r.saldo);
+  document.getElementById('r_pct').textContent = r.porcentaje + '%';
+}
+
+/* ---- Producción ---- */
+function autoHoras() {
+  const v = id => parseInt(document.getElementById(id).value);
+  const [ih, im, th, tm] = ['cap_ihrs','cap_imin','cap_thrs','cap_tmin'].map(v);
+  if ([ih, im, th, tm].some(isNaN)) return;
+  let min = (th*60 + tm) - (ih*60 + im);
+  if (min <= 0) min += 1440;
+  document.getElementById('cap_hrs').value = (min/60).toFixed(2);
+}
+['cap_ihrs','cap_imin','cap_thrs','cap_tmin'].forEach(id => document.getElementById(id).addEventListener('input', autoHoras));
+
+async function cargarProd() {
+  const d = await get(BASE + 'registros/');
+  pintarResumen(d.resumen);
+  const del = document.getElementById('swEliminar').checked;
+  const opIn = document.getElementById('cap_operador');
+  if (opIn && !opIn.value) {
+    const ult = [...d.registros].reverse().find(r => r.operador);
+    if (ult) opIn.value = ult.operador;
+  }
+  document.getElementById('histProd').innerHTML = d.registros.map(r =>
+    `<tr><td>${fmtFecha(r.fecha)}</td><td class="qty">${fmtNum(r.cantidad)}</td><td class="qty">${r.horas.toFixed(2)}</td><td>${esc(r.operador || '')}</td><td>${esc(r.notas)}</td>
+     <td>${del ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="delProd(${r.id})"><i class="fas fa-trash"></i></button>` : ''}</td></tr>`).join('');
+}
+async function delProd(id) {
+  if (!confirm('¿Eliminar este registro de producción?')) return;
+  try { await post(`${BASE}eliminar/${id}/`); cargarProd(); } catch (e) { alert(e.message); }
+}
+document.getElementById('swEliminar').addEventListener('change', () => { cargarProd(); cargarScrap(); cargarParos(); });
+
+document.getElementById('btnGuardarCaptura').addEventListener('click', async () => {
+  const g = id => document.getElementById(id).value;
+  try {
+    const d = await post(BASE + 'guardar/', {
+      fecha: g('cap_fecha'), cantidad: g('cap_cantidad'),
+      inicio_hrs: g('cap_ihrs'), inicio_min: g('cap_imin'),
+      termino_hrs: g('cap_thrs'), termino_min: g('cap_tmin'),
+      horas_trabajadas: g('cap_hrs'), notas: g('cap_notas'), operador: g('cap_operador'),
+    });
+    pintarResumen(d.resumen);
+    ['cap_cantidad','cap_ihrs','cap_imin','cap_thrs','cap_tmin','cap_hrs','cap_notas'].forEach(id => document.getElementById(id).value = '');
+    cargarProd();
+  } catch (e) { alert(e.message); }
+});
+
+/* ---- Scrap ---- */
+document.getElementById('sc_codigo').addEventListener('change', e => {
+  const o = e.target.selectedOptions[0];
+  document.getElementById('sc_desc').textContent = o.dataset.desc || '-';
+  document.getElementById('sc_merma').textContent = o.dataset.cat || '-';
+});
+async function cargarScrap() {
+  const d = await get(BASE + 'scrap/');
+  const del = document.getElementById('swEliminar').checked;
+  const delBtn = (fn, id) => del ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="${fn}(${id})"><i class="fas fa-trash"></i></button>` : '';
+  document.getElementById('histScrap').innerHTML = d.items.length ? d.items.map(i =>
+    `<tr><td>${fmtFecha(i.fecha)}</td><td class="l">${esc(i.scrap)}</td><td>${esc(i.maquina)}</td><td>${i.kgs.toFixed(2)}</td><td>${i.pzs.toFixed(2)}</td><td>${esc(i.merma)}</td><td class="l">${esc(i.notas)}</td><td>${esc(i.turno)}</td><td>${delBtn('delScrap', i.id)}</td></tr>`).join('')
+    : '<tr><td colspan="9" class="pa-empty">Sin registros de scrap</td></tr>';
+}
+async function delScrap(id) {
+  if (!confirm('¿Eliminar este registro de scrap?')) return;
+  try { await post(`${BASE}scrap/eliminar/${id}/`); cargarScrap(); } catch (e) { alert(e.message); }
+}
+document.getElementById('btnGuardarScrap').addEventListener('click', async () => {
+  const g = id => document.getElementById(id).value;
+  // Mensaje de confirmación según la cantidad de scrap capturada.
+  const kgsScrap = parseFloat(g('sc_kgs')) || 0;
+  const kgsTxt = kgsScrap.toLocaleString('es-MX', {maximumFractionDigits: 2});
+  const mensaje = kgsScrap > 30
+    ? `⚠️ ATENCIÓN: vas a registrar ${kgsTxt} kg de scrap (más de 30 kg).\n\n¿Estás seguro? Revisa bien la cantidad antes de registrar.`
+    : `${kgsTxt} kg de scrap.\n\nRevisa y confirma antes de registrar.`;
+  if (!confirm(mensaje)) return;
+  try {
+    await post(BASE + 'scrap/guardar/', {fecha: g('sc_fecha'), turno: g('sc_turno'), codigo_id: g('sc_codigo'), kgs: g('sc_kgs'), notas: g('sc_notas')});
+    ['sc_kgs','sc_notas'].forEach(id => document.getElementById(id).value = '');
+    cargarScrap();
+  } catch (e) { alert(e.message); }
+});
+
+/* ---- Paros ---- */
+document.getElementById('pa_motivo').addEventListener('change', e => {
+  const o = e.target.selectedOptions[0];
+  document.getElementById('pa_cod').textContent = o.dataset.cod || '-';
+  const cat = o.dataset.cat || '-';
+  const bc = document.getElementById('pa_cat');
+  bc.textContent = cat;
+  bc.className = 'badge ' + ({Inesperado:'bg-danger', Planeado:'bg-info text-dark', Rutinario:'bg-secondary'}[cat] || 'bg-secondary');
+  document.getElementById('pa_area').textContent = o.dataset.area || '-';
+});
+function totalParo() {
+  const h = parseInt(document.getElementById('pa_hrs').value) || 0, m = parseInt(document.getElementById('pa_min').value) || 0;
+  document.getElementById('pa_total').textContent = (h + m/60).toFixed(2);
+}
+['pa_hrs','pa_min'].forEach(id => document.getElementById(id).addEventListener('input', totalParo));
+async function cargarParos() {
+  const d = await get(BASE + 'paros/');
+  const del = document.getElementById('swEliminar').checked;
+  const delBtn = id => del ? `<button class="btn btn-sm btn-outline-danger py-0" onclick="delParo(${id})"><i class="fas fa-trash"></i></button>` : '';
+  document.getElementById('histParos').innerHTML = d.items.length ? d.items.map(i =>
+    `<tr><td>${fmtFecha(i.fecha)}</td><td class="l">${esc(i.paro)}</td><td>${esc(i.area)}</td><td>${i.tiempo.toFixed(2)}</td><td class="l">${esc(i.notas)}</td><td>${esc(i.turno)}</td><td>${i.horas}</td><td>${i.minutos}</td><td>${delBtn(i.id)}</td></tr>`).join('')
+    : '<tr><td colspan="9" class="pa-empty">Sin registros de paros</td></tr>';
+}
+async function delParo(id) {
+  if (!confirm('¿Eliminar este paro?')) return;
+  try { await post(`${BASE}paros/eliminar/${id}/`); cargarParos(); } catch (e) { alert(e.message); }
+}
+document.getElementById('btnGuardarParo').addEventListener('click', async () => {
+  const g = id => document.getElementById(id).value;
+  try {
+    await post(BASE + 'paros/guardar/', {fecha: g('pa_fecha'), turno: g('pa_turno'), motivo_id: g('pa_motivo'), horas: g('pa_hrs'), minutos: g('pa_min'), notas: g('pa_notas')});
+    document.getElementById('pa_hrs').value = 0; document.getElementById('pa_min').value = 0; document.getElementById('pa_notas').value = ''; totalParo();
+    cargarParos();
+  } catch (e) { alert(e.message); }
+});
+
+/* ---- Especificaciones editables (ciclo y cavidad) ---- */
+const spCiclo = document.getElementById('sp_ciclo'), spCav = document.getElementById('sp_cav');
+const spBtn = document.getElementById('btnGuardarSpec'), spMsg = document.getElementById('sp_msg');
+let spOrig = {ciclo: spCiclo.value, cav: spCav.value};
+function spDirty() {
+  const sucio = spCiclo.value !== spOrig.ciclo || spCav.value !== spOrig.cav;
+  [spCiclo, spCav].forEach(i => { i.classList.toggle('dirty', sucio); i.classList.remove('saved'); });
+  spBtn.disabled = !sucio; spMsg.textContent = '';
+}
+[spCiclo, spCav].forEach(i => i.addEventListener('input', spDirty));
+spBtn.addEventListener('click', async () => {
+  spBtn.disabled = true;
+  try {
+    const d = await post(BASE + 'especificacion/', {ciclo: spCiclo.value, cavidades: spCav.value});
+    spCiclo.value = d.spec.ciclo; spCav.value = d.spec.cavidades;
+    spOrig = {ciclo: spCiclo.value, cav: spCav.value};
+    [spCiclo, spCav].forEach(i => { i.classList.remove('dirty'); i.classList.add('saved'); });
+    spMsg.className = 'small me-2 text-success'; spMsg.textContent = 'Guardado';
+    setTimeout(() => [spCiclo, spCav].forEach(i => i.classList.remove('saved')), 2000);
+  } catch (e) {
+    spMsg.className = 'small me-2 text-danger'; spMsg.textContent = e.message; spBtn.disabled = false;
+  }
+});
+
+cargarProd(); cargarScrap(); cargarParos();
+</script>
+{% endblock %}

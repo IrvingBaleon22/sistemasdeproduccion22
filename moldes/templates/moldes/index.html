@@ -1,0 +1,161 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Moldes - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+{% block page_title %}<i class="fas fa-layer-group" style="color:#3b82f6;"></i> Moldes{% endblock %}
+{% block breadcrumb %}Moldes{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="row g-3 mb-3">
+        <div class="col-md-4 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">MOLDES EN CATÁLOGO</div><div class="fs-3 fw-bold">{{ total_moldes }}</div></div></div></div>
+        <div class="col-md-4 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">EXISTENCIA</div><div class="fs-3 fw-bold">{{ total_existencia }}</div></div></div></div>
+        <div class="col-md-4 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">CON EXISTENCIA</div><div class="fs-3 fw-bold">{{ con_existencia }}</div></div></div></div>
+        <div class="col-md-12 col-xl-3"><div class="card shadow-sm h-100"><div class="card-body"><div class="text-muted small">SALDO ENTRADAS - SALIDAS</div><div class="fs-3 fw-bold">{{ en_uso_estimado }}</div></div></div></div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body">
+            <form method="get" class="row g-2 align-items-end">
+                <div class="col-lg-4"><label class="form-label">Buscar</label><input name="q" value="{{ q }}" class="form-control" placeholder="Clave, familia, descripción u observaciones..."></div>
+                <div class="col-lg-2"><label class="form-label">Familia</label><select name="familia" class="form-select"><option value="">Todas</option>{% for x in familias %}<option value="{{ x }}" {% if familia_seleccionada == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+                <div class="col-lg-2"><label class="form-label">Status</label><select name="status" class="form-select"><option value="">Todos</option>{% for x in statuses %}<option value="{{ x }}" {% if status_seleccionado == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+                <div class="col-lg-2"><label class="form-label">Ubicación</label><select name="ubicacion" class="form-select"><option value="">Todas</option>{% for x in ubicaciones %}<option value="{{ x }}" {% if ubicacion_seleccionada == x %}selected{% endif %}>{{ x }}</option>{% endfor %}</select></div>
+                <div class="col-lg-2 d-flex gap-2"><button class="btn btn-primary flex-fill"><i class="fas fa-search me-1"></i>Buscar</button><a href="{% url 'moldes:index' %}" class="btn btn-outline-secondary" title="Limpiar"><i class="fas fa-rotate-left"></i></a></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div><i class="fas fa-database me-2"></i><strong>Catálogo maestro de Moldes</strong></div>
+            <div class="d-flex align-items-center gap-2"><a href="{% url 'moldes:nuevo' %}" class="btn btn-success btn-sm"><i class="fas fa-plus me-1"></i>Nuevo molde</a><span class="badge bg-secondary">{{ moldes|length }} registros mostrados</span></div>
+        </div>
+        <div class="table-responsive" style="max-height:70vh;">
+            <table class="table table-hover table-sm align-middle mb-0">
+                <thead class="table-dark sticky-top">
+                    <tr><th>CLAVE</th><th>FAMILIA</th><th>UM</th><th>DESCRIPCIÓN</th><th class="text-end">ENTRADAS</th><th class="text-end">SALIDAS</th><th class="text-end">EXISTENCIA</th><th>UBICACIÓN</th><th>STATUS</th><th>OBSERVACIONES</th><th class="text-center">ACCIONES</th></tr>
+                </thead>
+                <tbody>
+                {% for molde in moldes %}
+                    <tr>
+                        <td class="fw-semibold text-nowrap">{{ molde.clave }}</td>
+                        <td class="text-nowrap">{{ molde.familia }}</td>
+                        <td>{{ molde.unidad_medida }}</td>
+                        <td style="min-width:360px;">{{ molde.descripcion }}</td>
+                        <td class="text-end">{{ molde.entradas }}</td>
+                        <td class="text-end">{{ molde.salidas }}</td>
+                        <td class="text-end fw-bold">{{ molde.existencia }}</td>
+                        <td>{{ molde.ubicacion }}</td>
+                        <td>{% if molde.status %}<span class="badge {% if molde.status == 'ACTIVO' %}bg-success{% else %}bg-secondary{% endif %}">{{ molde.status }}</span>{% endif %}</td>
+                        <td style="min-width:300px;">{{ molde.observaciones }}</td>
+                        <td class="text-center text-nowrap">
+                            <button type="button" class="btn btn-outline-success btn-sm btn-actualizar-molde" title="Actualizar existencias, ubicación y status"
+                                data-url="{% url 'moldes:actualizar' molde.pk %}" data-clave="{{ molde.clave }}"
+                                data-entradas="{{ molde.entradas }}" data-salidas="{{ molde.salidas }}" data-existencia="{{ molde.existencia }}"
+                                data-ubicacion="{{ molde.ubicacion }}" data-status="{{ molde.status }}" data-observaciones="{{ molde.observaciones }}"><i class="fas fa-rotate"></i> Actualizar</button>
+                            <a href="{% url 'moldes:editar' molde.pk %}" class="btn btn-outline-primary btn-sm" title="Editar molde"><i class="fas fa-pen-to-square"></i> Editar</a>
+                            <button type="button" class="btn btn-outline-danger btn-sm btn-eliminar-molde" title="Eliminar molde"
+                                data-url="{% url 'moldes:eliminar' molde.pk %}" data-clave="{{ molde.clave }}" data-vinculadas="{{ molde.especificaciones.count }}"><i class="fas fa-trash"></i> Eliminar</button>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="11" class="text-center py-5 text-muted">No se encontraron moldes con los filtros seleccionados.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: actualización rápida -->
+<div class="modal fade" id="modalActualizarMolde" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form method="post" id="formActualizarMolde" class="modal-content">
+            {% csrf_token %}
+            <input type="hidden" name="next_qs" value="{{ request.GET.urlencode|yesno:'?,' }}{{ request.GET.urlencode }}">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-rotate me-2"></i>Actualizar molde <span id="actualizarClave" class="fw-bold"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-4"><label class="form-label fw-semibold">Entradas</label><input type="number" min="0" name="entradas" id="actEntradas" class="form-control" required></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold">Salidas</label><input type="number" min="0" name="salidas" id="actSalidas" class="form-control" required></div>
+                    <div class="col-md-4"><label class="form-label fw-semibold">Existencia</label><input type="number" min="0" name="existencia" id="actExistencia" class="form-control" required></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">Ubicación</label><input type="text" name="ubicacion" id="actUbicacion" class="form-control" maxlength="200"></div>
+                    <div class="col-md-6"><label class="form-label fw-semibold">Status</label><input type="text" name="status" id="actStatus" class="form-control" maxlength="50" placeholder="ACTIVO / INACTIVO / BAJA"></div>
+                    <div class="col-12"><label class="form-label fw-semibold">Observaciones</label><textarea name="observaciones" id="actObservaciones" class="form-control" rows="3"></textarea></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success"><i class="fas fa-save me-1"></i>Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal: confirmar eliminación -->
+<div class="modal fade" id="modalEliminarMolde" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" id="formEliminarMolde" class="modal-content">
+            {% csrf_token %}
+            <input type="hidden" name="next_qs" value="{{ request.GET.urlencode|yesno:'?,' }}{{ request.GET.urlencode }}">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fas fa-triangle-exclamation me-2"></i>Eliminar molde</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">¿Seguro que deseas eliminar el molde <strong id="eliminarClave"></strong> del catálogo?</p>
+                <div id="eliminarAviso" class="alert alert-warning py-2 mb-0 d-none"></div>
+                <p class="text-muted small mt-2 mb-0">Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger"><i class="fas fa-trash me-1"></i>Sí, eliminar</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var modalAct = new bootstrap.Modal(document.getElementById('modalActualizarMolde'));
+    var modalDel = new bootstrap.Modal(document.getElementById('modalEliminarMolde'));
+
+    document.querySelectorAll('.btn-actualizar-molde').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var d = btn.dataset;
+            document.getElementById('formActualizarMolde').action = d.url;
+            document.getElementById('actualizarClave').textContent = d.clave;
+            document.getElementById('actEntradas').value = d.entradas;
+            document.getElementById('actSalidas').value = d.salidas;
+            document.getElementById('actExistencia').value = d.existencia;
+            document.getElementById('actUbicacion').value = d.ubicacion;
+            document.getElementById('actStatus').value = d.status;
+            document.getElementById('actObservaciones').value = d.observaciones;
+            modalAct.show();
+        });
+    });
+
+    document.querySelectorAll('.btn-eliminar-molde').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var d = btn.dataset;
+            var n = parseInt(d.vinculadas || '0', 10);
+            var aviso = document.getElementById('eliminarAviso');
+            document.getElementById('formEliminarMolde').action = d.url;
+            document.getElementById('eliminarClave').textContent = d.clave;
+            if (n > 0) {
+                aviso.textContent = 'Este molde está usado en ' + n + ' especificación(es) de producto. No se borrarán: conservarán la clave como texto, pero sin enlace al catálogo.';
+                aviso.classList.remove('d-none');
+            } else {
+                aviso.classList.add('d-none');
+            }
+            modalDel.show();
+        });
+    });
+});
+</script>
+{% endblock %}

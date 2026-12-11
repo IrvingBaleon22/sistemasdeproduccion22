@@ -1,0 +1,173 @@
+{% extends 'sistema_almacen/base.html' %}
+{% load static %}
+
+{% block title %}Registro de Consumo de Materiales y Resinas - Sistema de Almacén{% endblock %}
+
+{% block extra_css %}
+<style>
+  .consumo-header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 50%, #3b82f6 100%);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    color: white;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  }
+  .consumo-header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .consumo-header .header-stats {
+    display: flex;
+    gap: 2rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255,255,255,0.2);
+    flex-wrap: wrap;
+  }
+  .consumo-header .stat-item {
+    display: flex;
+    flex-direction: column;
+  }
+  .consumo-header .stat-value {
+    font-size: 1.5rem;
+    font-weight: 800;
+  }
+  .consumo-header .stat-label {
+    font-size: 0.75rem;
+    opacity: 0.85;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .aviso-modulo {
+    background: #fff8e1;
+    border-left: 4px solid #f5a623;
+    border-radius: 0.5rem;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 1.5rem;
+    color: #7a5b00;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+
+  <div class="consumo-header">
+    <h1><i class="fas fa-flask"></i> Registro de Consumo de Materiales y Resinas</h1>
+    <p class="mb-0">Kilos realmente surtidos a producción para fabricar los envases (histórico acumulado).</p>
+    <div class="header-stats">
+      <div class="stat-item">
+        <span class="stat-value">{{ reporte.total_resinas_kg|floatformat:2 }}</span>
+        <span class="stat-label">Kg de resina usados</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">{{ reporte.total_otros_kg|floatformat:2 }}</span>
+        <span class="stat-label">Kg de otros materiales</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">{{ reporte.total_general_kg|floatformat:2 }}</span>
+        <span class="stat-label">Kg totales</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">{{ reporte.num_resinas_distintas }}</span>
+        <span class="stat-label">Resinas distintas</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="aviso-modulo">
+    <i class="fas fa-robot"></i>
+    Este módulo sigue en desarrollo. Mientras se completa, puedes pedirle la misma
+    información al <strong>Asistente de IA</strong>, por ejemplo:
+    "¿cuántos materiales y resinas se han usado para los envases?".
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-12 d-flex flex-wrap gap-2">
+      <a href="{% url 'aprovisionamiento_materiales:index' %}" class="btn btn-secondary">
+        <i class="fas fa-arrow-left"></i> Volver al Módulo
+      </a>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+      <h5 class="mb-0"><i class="fas fa-tint"></i> Resinas</h5>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>Clave</th>
+              <th>Descripción</th>
+              <th>Unidad</th>
+              <th class="text-end">Kg surtidos</th>
+              <th class="text-end">Kg requeridos</th>
+              <th class="text-center">Veces usada</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in reporte.resinas %}
+            <tr>
+              <td>{{ m.clave }}</td>
+              <td>{{ m.descripcion }}</td>
+              <td>{{ m.unidad }}</td>
+              <td class="text-end">{{ m.total_surtido|floatformat:3 }}</td>
+              <td class="text-end">{{ m.total_requerido|floatformat:3 }}</td>
+              <td class="text-center">{{ m.veces_usado }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Aún no hay resinas surtidas registradas.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4">
+    <div class="card-header bg-secondary text-white">
+      <h5 class="mb-0"><i class="fas fa-boxes"></i> Otros materiales (pigmento, master, bolsa, corrugado, etc.)</h5>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr>
+              <th>Clave</th>
+              <th>Descripción</th>
+              <th>Unidad</th>
+              <th class="text-end">Cantidad surtida</th>
+              <th class="text-end">Cantidad requerida</th>
+              <th class="text-center">Veces usado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in reporte.otros_materiales %}
+            <tr>
+              <td>{{ m.clave }}</td>
+              <td>{{ m.descripcion }}</td>
+              <td>{{ m.unidad }}</td>
+              <td class="text-end">{{ m.total_surtido|floatformat:3 }}</td>
+              <td class="text-end">{{ m.total_requerido|floatformat:3 }}</td>
+              <td class="text-center">{{ m.veces_usado }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Aún no hay otros materiales surtidos registrados.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <p class="text-muted small">{{ reporte.nota }}</p>
+
+</div>
+{% endblock %}

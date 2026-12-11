@@ -1,0 +1,2338 @@
+{% extends 'sistema_almacen/base.html' %}
+
+{% block page_title %}Aprovisionamiento de Materiales{% endblock %}
+{% block breadcrumb %}Aprovisionamiento{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Custom styles for this module */
+    /* Add bg-gradient-primary class */
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%) !important;
+        color: white;
+    }
+    
+    .bg-gradient-success {
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
+        color: white;
+    }
+    
+    /* Make card headers with gradient visible */
+    .card-header.bg-gradient-primary,
+    .card-header.bg-gradient-success {
+        padding: 1rem 1.25rem;
+    }
+    
+    .card-header.bg-gradient-primary i,
+    .card-header.bg-gradient-success i {
+        margin-right: 0.5rem;
+    }
+    
+    .search-container {
+        position: relative;
+    }
+    
+    .search-container .autocomplete-dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 0 0 0.75rem 0.75rem;
+        max-height: 250px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .search-container .autocomplete-dropdown div {
+        padding: 0.75rem 1rem;
+        cursor: pointer;
+        border-bottom: 1px solid #f1f5f9;
+        transition: all 0.15s ease;
+    }
+    
+    .search-container .autocomplete-dropdown div:hover {
+        background: linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, transparent 100%);
+        color: #3b82f6;
+    }
+    
+    .info-card {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border: 1px solid #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .info-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .info-card label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+    
+    .info-card .value {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #1e293b;
+    }
+    
+    .info-card .value.highlight {
+        color: #3b82f6;
+    }
+    
+    .materials-table-card {
+        background: white;
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        margin-top: 1.5rem;
+    }
+    
+    .materials-table-card .table {
+        margin-bottom: 0;
+    }
+    
+    .materials-table-card .table thead th {
+        background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+        padding: 1rem;
+        font-size: 0.8125rem;
+    }
+    
+    .materials-table-card .table tbody tr {
+        transition: all 0.2s ease;
+    }
+    
+    .materials-table-card .table tbody tr:hover {
+        background: linear-gradient(90deg, rgba(59, 130, 246, 0.05) 0%, transparent 100%);
+        transform: scale(1.005);
+    }
+    
+    .materials-table-card .table tbody td {
+        padding: 0.875rem 1rem;
+        vertical-align: middle;
+    }
+    
+    .clave-highlight {
+        color: #dc2626;
+        font-weight: 700;
+        border-left: 3px solid #dc2626;
+        padding-left: 0.75rem;
+    }
+    
+    .quantity-cell {
+        font-weight: 600;
+        color: #dc2626;
+    }
+    
+    .percentage-input {
+        width: 70px;
+        border: 2px solid #e2e8f0;
+        border-radius: 0.5rem;
+        padding: 0.375rem 0.5rem;
+        font-size: 0.875rem;
+        text-align: center;
+        transition: all 0.2s ease;
+    }
+    
+    .percentage-input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        outline: none;
+    }
+    
+    .pedidos-panel {
+        background: white;
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .pedidos-panel .table thead th {
+        background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+        font-size: 0.75rem;
+        padding: 0.75rem;
+    }
+    
+    .pedidos-panel .table tbody tr {
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    
+    .pedidos-panel .table tbody tr:hover {
+        background: rgba(59, 130, 246, 0.1);
+    }
+    
+    .pedidos-panel .table tbody tr.selected {
+        background: rgba(59, 130, 246, 0.2);
+    }
+    
+    .existencias-panel {
+        background: white;
+        border-radius: 1rem;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+    
+    .existencias-panel .table thead th {
+        background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+        font-size: 0.8125rem;
+    }
+    
+    .aprov-box {
+        background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+        border: 2px solid #3b82f6;
+        border-radius: 0.75rem;
+        padding: 1rem;
+        min-height: 100px;
+    }
+    
+    .aprov-box-header {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+        color: white;
+        text-align: center;
+        padding: 0.5rem;
+        border-radius: 0.5rem;
+        font-weight: 600;
+        font-size: 0.875rem;
+        margin-bottom: 0.75rem;
+    }
+    
+    .toggle-switch {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 26px;
+    }
+    
+    .toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    
+    .toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #cbd5e1;
+        transition: 0.3s;
+        border-radius: 26px;
+    }
+    
+    .toggle-slider:before {
+        position: absolute;
+        content: "";
+        height: 20px;
+        width: 20px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: 0.3s;
+        border-radius: 50%;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    input:checked + .toggle-slider {
+        background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    }
+    
+    input:checked + .toggle-slider:before {
+        transform: translateX(24px);
+    }
+    
+    .bottom-actions {
+        background: white;
+        border-radius: 1rem;
+        padding: 1.25rem;
+        box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
+        margin-top: 1.5rem;
+    }
+    
+    .observation-textarea {
+        border: 2px solid #e2e8f0;
+        border-radius: 0.75rem;
+        padding: 0.75rem;
+        font-size: 0.875rem;
+        transition: all 0.2s ease;
+        resize: none;
+    }
+    
+    .observation-textarea:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        outline: none;
+    }
+    
+    .step-indicator {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    .step-number {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.8125rem;
+    }
+    
+    .step-label {
+        font-weight: 600;
+        color: #475569;
+        font-size: 0.875rem;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: #94a3b8;
+    }
+    
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .toast-notification {
+        position: fixed;
+        top: 80px;
+        right: 20px;
+        padding: 1rem 1.5rem;
+        border-radius: 0.75rem;
+        z-index: 9999;
+        animation: slideIn 0.3s ease;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .toast-notification.success {
+        background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+        color: #065f46;
+        border-left: 4px solid #10b981;
+    }
+    
+    .toast-notification.error {
+        background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+        color: #991b1b;
+        border-left: 4px solid #ef4444;
+    }
+
+    .toast-notification.warning {
+        background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+        color: #7a5b00;
+        border-left: 4px solid #f5a623;
+    }
+    
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(100px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+    
+    .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9998;
+        display: none;
+    }
+    
+    .spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid #e2e8f0;
+        border-top-color: #3b82f6;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column - Product Selection -->
+    <div class="col-lg-8">
+        <!-- Product Selection Card -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-gradient-primary">
+                <i class="fas fa-boxes-stacked me-2"></i>
+                <span>Selección de Producto</span>
+            </div>
+            <div class="card-body">
+                <!-- Step 1 -->
+                <div class="step-indicator">
+                    <div class="step-number">1</div>
+                    <div class="step-label">Selecciona un artículo o pedido</div>
+                </div>
+                
+                <div class="row g-3 align-items-end mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">
+                            <i class="fas fa-barcode me-1" style="color: #3b82f6;"></i>
+                            Clave del Artículo
+                        </label>
+                        <div class="search-container">
+                            <input type="text" id="claveInput" class="form-control" placeholder="Buscar artículos..." onkeyup="buscarArticulos(this.value)" onblur="autoseleccionarPorClaveExacta()" onkeydown="if(event.key==='Enter'){event.preventDefault(); autoseleccionarPorClaveExacta();}">
+                            <div id="articulosDropdown" class="autocomplete-dropdown"></div>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="row g-2">
+                            <div class="col-6 col-md-3">
+                                <div class="info-card">
+                                    <label>Peso por mil</label>
+                                    <div class="value highlight" id="pesoXK">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="info-card">
+                                    <label>Peso máx</label>
+                                    <div class="value" id="pesoMax">0</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="info-card">
+                                    <label>Kilos requeridos</label>
+                                    <div class="value highlight" id="kilosRequeridos">0.000</div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="info-card">
+                                    <label>Pzas x empaque</label>
+                                    <div class="value" id="pzasEmpaque">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Step 2 -->
+                <div class="step-indicator">
+                    <div class="step-number">2</div>
+                    <div class="step-label">Ingresa una cantidad o selecciona un pedido</div>
+                </div>
+                
+                <div class="row g-3 align-items-start">
+                    <div class="col-md-4">
+                        <label class="form-label">
+                            <i class="fas fa-cubes me-1" style="color: #3b82f6;"></i>
+                            Aprovisionar para
+                        </label>
+                        <div class="input-group">
+                            <input type="text" inputmode="numeric" pattern="[0-9]*" id="cantidadAprovisionar" class="form-control" value="0" oninput="this.value = this.value.replace(/\D/g, '')" onchange="calcularMateriales()">
+                            <span class="input-group-text bg-light">Pzs</span>
+                        </div>
+                        <div class="mt-3">
+                            <label class="form-label">
+                                <i class="fas fa-clock me-1" style="color: #3b82f6;"></i>
+                                T. Mezclado
+                            </label>
+                            <input type="text" inputmode="decimal" id="tiempoMezclado" class="form-control" value="0" step="0.1">
+                        </div>
+                        <div class="mt-3 d-none" id="especWrap">
+                            <label class="form-label" for="especSelector">
+                                <i class="fas fa-list-check me-1" style="color: #3b82f6;"></i>
+                                Especificación de la máquina
+                                <span class="badge bg-info text-dark ms-1" id="especCount"></span>
+                            </label>
+                            <select id="especSelector" class="form-select" onchange="elegirEspecificacion(this.value)"></select>
+                            <div class="form-text" id="especHint"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="aprov-box">
+                            <div class="aprov-box-header">
+                                <i class="fas fa-check-circle me-1"></i>
+                                Materiales Aprovisionados
+                            </div>
+                            <div id="materialesAprovisionados" class="small text-muted">
+                                Seleccione un artículo para ver materiales...
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="d-flex align-items-center justify-content-center h-100">
+                            <div class="text-center">
+                                <label class="form-label mb-2">Estado</label>
+                                <div class="d-flex align-items-center justify-content-center gap-2">
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="completoToggle" {% if not es_admin %}disabled title="Solo el administrador puede liberar la ODF"{% endif %}>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                    <span class="fw-semibold" id="toggleLabel">Pendiente</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Materials Table Card -->
+        <div class="materials-table-card">
+            <div class="card-header bg-gradient-primary d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-list-alt me-2"></i>
+                    Materiales Requeridos
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-light" type="button" onclick="abrirAgregarMaterialODF()">
+                        <i class="fas fa-plus me-1"></i> Agregar material
+                    </button>
+                    <button class="btn btn-sm btn-light" type="button" onclick="calcularMateriales()">
+                        <i class="fas fa-calculator me-1"></i> Calcular
+                    </button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 11%;">Clave</th>
+                            <th style="width: 25%;">Artículo requerido</th>
+                            <th style="width: 13%;">Tipo / Opción</th>
+                            <th style="width: 8%;">U.M.</th>
+                            <th style="width: 25%;">Cantidad</th>
+                            <th style="width: 15%;">% <small class="text-muted fw-normal">(captura manual)</small></th>
+                            <th style="width: 10%;">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="materialesTableBody">
+                        <tr>
+                            <td colspan="7">
+                                <div class="empty-state">
+                                    <i class="fas fa-inbox"></i>
+                                    <h5>Selecciona un pedido o busca un artículo</h5>
+                                    <p class="mb-0">para ver los materiales requeridos</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Column - Pedidos and Existencias -->
+    <div class="col-lg-4">
+        <!-- Pedidos Panel -->
+        <div class="pedidos-panel mb-4">
+            <div class="card-header bg-gradient-primary d-flex justify-content-between align-items-center">
+                <div>
+                    <i class="fas fa-clipboard-list me-2"></i>
+                    Selecciona un Pedido
+                </div>
+                <button class="btn btn-sm btn-light" onclick="verLogs()">
+                    <i class="fas fa-history me-1"></i> Log
+                </button>
+            </div>
+            <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">ID</th>
+                            <th style="width: 80px;">ODF</th>
+                            <th style="width: 100px;">Pedido</th>
+                            <th style="width: 60px;">Cant</th>
+                            <th style="width: 80px;">Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pedidosTableBody">
+                        {% for pedido in pedidos %}
+                        <tr onclick="seleccionarPedido({{ pedido.id }})" data-pedido-id="{{ pedido.id }}">
+                            <td>{{ pedido.id }}</td>
+                            <td>{{ pedido.odf|default:"-" }}</td>
+                            <td>{{ pedido.pedido|default:"-" }}</td>
+                            <td>{{ pedido.cantidad_requerida }}</td>
+                            <td>
+                                {% if pedido.estado == 'pendiente' %}
+                                    <span class="badge bg-warning text-dark">pendiente</span>
+                                {% elif pedido.estado == 'en_progreso' %}
+                                    <span class="badge bg-info text-dark">en progreso</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ pedido.estado }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">
+                                No hay pedidos disponibles
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-light">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Total piezas:</span>
+                    <span class="badge bg-primary fs-6" id="totalPzas">{{ total_piezas }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Existencias Panel -->
+        <div class="existencias-panel">
+            <div class="card-header bg-gradient-success">
+                <i class="fas fa-warehouse me-2"></i>
+                Existencias PEPS
+            </div>
+            <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Clave / Lote</th>
+                            <th>Existencia</th>
+                        </tr>
+                    </thead>
+                    <tbody id="existenciasBody">
+                        {% for lote in lotes_existencias|slice:":6" %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-box text-success me-2"></i>
+                                    <div>
+                                        <div class="fw-semibold">{{ lote.articulo.clave }}</div>
+                                        <small class="text-muted">Lote {{ lote.numero_lote }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><strong>{{ lote.existencia|floatformat:3 }}</strong></td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="2" class="text-center text-muted py-3">
+                                <i class="fas fa-inbox me-2"></i>Sin existencias
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer bg-light d-grid gap-2">
+                <button class="btn btn-success btn-sm w-100" onclick="cargarExistencias()">
+                    <i class="fas fa-eye me-1"></i> Ver todas las existencias
+                </button>
+                <a href="{% url 'aprovisionamiento_materiales:registro_consumo' %}" class="btn btn-outline-primary btn-sm w-100">
+                    <i class="fas fa-flask me-1"></i> Registro de consumo (materiales y resinas)
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Actions Bar -->
+<div class="bottom-actions">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-1">
+            <i class="fas fa-cog fa-lg" style="color: #64748b; cursor: pointer;" title="Configuración" data-bs-toggle="modal" data-bs-target="#configExplosionModal"></i>
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100" onclick="cargarExistencias()">
+                <i class="fas fa-warehouse me-1"></i> Existencias
+            </button>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">
+                <i class="fas fa-comment-dots me-1" style="color: #3b82f6;"></i>
+                Observaciones para molino
+            </label>
+            <textarea id="obsMolino" class="form-control observation-textarea" rows="2" placeholder="Observaciones para el molino..."></textarea>
+            <div class="mt-2">
+                <label class="form-label mb-1">D. mezclado:</label>
+                <input type="text" id="dMezclado" class="form-control form-control-sm">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">
+                <i class="fas fa-sticky-note me-1" style="color: #3b82f6;"></i>
+                Observaciones del pedido
+            </label>
+            <textarea id="obsPedido" class="form-control observation-textarea" rows="2" placeholder="Observaciones del pedido..."></textarea>
+        </div>
+        <div class="col-md-3">
+            <div id="indicadorRegistro" class="mb-2"><span class="badge bg-secondary">Registro nuevo</span></div>
+            <div class="d-grid gap-2">
+                <button class="btn btn-success" onclick="guardarAprovisionamiento(false)">
+                    <i class="fas fa-save me-1"></i> Guardar Aprovisionamiento
+                </button>
+                <button id="btnLiberarODF" class="btn btn-warning d-none" {% if not es_admin %}disabled title="Solo el administrador puede liberar materiales"{% endif %} onclick="liberarODF()">
+                    <i class="fas fa-unlock-alt me-1"></i> Liberar materiales / ODF para Producción
+                </button>
+                {% if es_admin %}
+                <button id="btnDevolverMateriales" class="btn btn-outline-danger d-none" onclick="devolverMateriales()">
+                    <i class="fas fa-undo-alt me-1"></i> Devolver materiales al inventario
+                </button>
+                {% endif %}
+                <button class="btn btn-outline-primary" onclick="guardarAprovisionamiento(true)">
+                    <i class="fas fa-print me-1"></i> Guardar e imprimir formato
+                </button>
+                <button class="btn btn-outline-secondary" onclick="guardarAprovisionamiento(false, true)">
+                    <i class="fas fa-clipboard-list me-1"></i> Imprimir formato de control (SOPLO)
+                </button>
+                <button class="btn btn-outline-info" onclick="guardarAprovisionamiento(false, false, false, true)">
+                    <i class="fas fa-vial me-1"></i> Guardar e imprimir Hoja de Arranque (F-CA-03)
+                </button>
+                <button class="btn btn-outline-dark" onclick="guardarAprovisionamiento(false, false, true)">
+                    <i class="fas fa-file-invoice me-1"></i> Guardar e imprimir los 2 documentos
+                </button>
+                <button class="btn btn-outline-secondary" onclick="window.open('/aprovisionamiento_materiales/it-pr-05/', '_blank')">
+                    <i class="fas fa-info-circle me-1"></i> Ver Instrucción de Trabajo (IT-PR-05)
+                </button>
+                <button class="btn btn-outline-success" onclick="analizarAprovisionamientoIA()">
+                    <i class="fas fa-brain me-1"></i> Analizar con IA experta
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Análisis experto de aprovisionamiento -->
+<div class="modal fade" id="modalAnalisisIA" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title"><i class="fas fa-brain me-2"></i>Experto de Aprovisionamiento</h5>
+                    <small class="text-muted">Análisis basado en los datos reales del sistema</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body" id="contenidoAnalisisIA">
+                <div class="text-center py-4">
+                    <div class="spinner-border" role="status"></div>
+                    <p class="mt-3 mb-0">Analizando materiales, stock, formulación y trazabilidad...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="toast-notification" style="display: none;"></div>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+</div>
+
+<!-- Modal Configuración Explosión de Materiales -->
+<style>
+.modal-backdrop {
+    display: none !important;
+}
+#configExplosionModal + .modal-backdrop {
+    display: none !important;
+}
+</style>
+<div class="modal" id="configExplosionModal" tabindex="-1" aria-labelledby="configExplosionModalLabel" aria-hidden="true" data-bs-backdrop="false" style="background: transparent !important;">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="background: rgba(255,255,255,0.95);">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="configExplosionModalLabel">
+                    <i class="fas fa-cog me-2"></i>Configuración Explosión de Materiales
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Opciones A, B, C -->
+                <div class="row mb-4">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Tipo de Explosión:</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="tipoExplosion" id="tipoA" value="A" checked>
+                                <label class="form-check-label" for="tipoA">
+                                    <span class="badge bg-danger">A</span> Material A
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="tipoExplosion" id="tipoB" value="B">
+                                <label class="form-check-label" for="tipoB">
+                                    <span class="badge bg-success">B</span> Material B
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="tipoExplosion" id="tipoC" value="C">
+                                <label class="form-check-label" for="tipoC">
+                                    <span class="badge bg-warning">C</span> Material C
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Seleccionar Artículo -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold" for="configArticuloInput">Artículo (escribe la clave o descripción):</label>
+                        <div class="position-relative">
+                            <input type="text" class="form-control" id="configArticuloInput" autocomplete="off"
+                                   placeholder="Ej. RE0001 o nombre del material..." role="combobox" aria-expanded="false" aria-controls="configArticuloResultados">
+                            <input type="hidden" id="configArticuloId">
+                            <div id="configArticuloResultados" class="list-group position-absolute w-100 shadow"
+                                 style="z-index:2000; max-height:220px; overflow-y:auto; display:none;"></div>
+                        </div>
+                        <small id="configArticuloEstado" class="text-muted d-block mt-1" style="min-height:1.2em;"></small>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-bold">Cantidad:</label>
+                        <input type="number" class="form-control" id="configCantidad" value="0" min="0" step="any">
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" onclick="agregarMaterialConfig()">
+                            <i class="fas fa-plus me-1"></i> Agregar
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Tabla de Materiales Configurados -->
+                <div class="row">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Materiales Configurados:</label>
+                        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                            <table class="table table-bordered table-hover table-sm" id="tablaConfigMateriales">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th style="width: 15%;">Clave</th>
+                                        <th style="width: 30%;">Descripción Microsip</th>
+                                        <th style="width: 20%;">Descripción</th>
+                                        <th style="width: 15%;">Porción (%)</th>
+                                        <th style="width: 15%;">Cantidad</th>
+                                        <th style="width: 5%;">Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="configMaterialesBody">
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted py-3">
+                                            <i class="fas fa-inbox me-2"></i>No hay materiales configurados
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i> Cancelar
+                </button>
+                <button type="button" class="btn btn-primary" onclick="guardarConfiguracion()">
+                    <i class="fas fa-save me-1"></i> Guardar Configuración
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Convierte cantidades con separadores ES/US respetando la unidad de medida.
+function parseCantidadLocal(valor, unidad = 'Kgs') {
+    if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0;
+    let s = String(valor ?? '').trim().replace(/[\s\u00a0]/g, '');
+    if (!s) return 0;
+    const negativo = s.startsWith('-'); if (negativo) s = s.slice(1);
+    if (!/^\d[\d.,]*$/.test(s)) return NaN;
+    const u = String(unidad || '').toLowerCase();
+    const entero = /(pza|pieza|unidad|unid)/.test(u);
+    if (s.includes('.') && s.includes(',')) {
+        const dec = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
+        const miles = dec === ',' ? /\./g : /,/g;
+        s = s.replace(miles, '').replace(dec, '.');
+    } else if (s.includes('.') || s.includes(',')) {
+        const sep = s.includes(',') ? ',' : '.'; const a = s.split(sep);
+        if (a.length > 2) { if (a.slice(1).every(x => x.length === 3)) s = a.join(''); else return NaN; }
+        else if (sep === ',' && entero && a[1].length === 3 && a[0].length >= 1 && a[0].length <= 3) s = a.join('');  // "1,827" piezas: coma = miles
+        else if (a[1].length >= 1 && a[1].length <= 3) s = a[0] + '.' + a[1];   // el punto siempre es decimal (29.000, 1.827)
+        else return NaN;
+    }
+    const n = Number((negativo ? '-' : '') + s); return Number.isFinite(n) ? n : NaN;
+}
+
+// Piezas a producir: solo enteros. Cualquier coma, punto o espacio se descarta (10.000 / 10,000 -> 10000).
+function parseEnteroPzas(valor) {
+    const d = String(valor ?? '').replace(/\D/g, '');
+    return d ? parseInt(d, 10) : 0;
+}
+
+// Global variables
+let pedidoSeleccionado = null;
+// ID del aprovisionamiento que se está editando (null = registro nuevo).
+// Si viene de la pantalla de logs con ?editar=<id> o ?ver=<id>, se carga al abrir.
+let aprovisionamientoActual = null;
+let modoConsulta = false;
+let articuloSeleccionado = null;
+let materiales = [];
+// Existencias por lote (para sugerir lotes al asignar varios lotes a un mismo material)
+let existenciasLotes = [];
+fetch('/aprovisionamiento_materiales/existencias-api/')
+    .then(r => r.json())
+    .then(d => { existenciasLotes = d.existencias || []; if (typeof materiales !== 'undefined' && materiales.length) renderMaterialesTable(); })
+    .catch(() => { existenciasLotes = []; });
+
+// Toggle complete switch label
+document.getElementById('completoToggle').addEventListener('change', function() {
+    const label = document.getElementById('toggleLabel');
+    if (this.checked) {
+        label.textContent = 'Completo';
+        label.classList.remove('text-muted');
+        label.classList.add('text-success');
+    } else {
+        label.textContent = 'Pendiente';
+        label.classList.remove('text-success');
+        label.classList.add('text-muted');
+    }
+});
+
+// Show toast notification
+function showToast(message, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = 'toast-notification ' + type;
+    toast.style.display = 'block';
+    setTimeout(() => { toast.style.display = 'none'; }, 3000);
+}
+
+// Show/hide loading
+function toggleLoading(show) {
+    document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none';
+}
+
+// Buscar artículos
+let ultimaBusquedaArticulos = [];
+
+function buscarArticulos(query) {
+    if (query.length < 2) {
+        document.getElementById('articulosDropdown').style.display = 'none';
+        return;
+    }
+    
+    toggleLoading(true);
+    
+    fetch('/aprovisionamiento_materiales/buscar-articulos/?q=' + encodeURIComponent(query))
+        .then(response => response.json())
+        .then(data => {
+            toggleLoading(false);
+            ultimaBusquedaArticulos = data.articulos || [];
+            const dropdown = document.getElementById('articulosDropdown');
+            dropdown.innerHTML = '';
+            
+            if (data.articulos && data.articulos.length > 0) {
+                data.articulos.forEach(articulo => {
+                    const div = document.createElement('div');
+                    div.innerHTML = '<strong>' + articulo.clave + '</strong> - ' + articulo.descripcion;
+                    div.onclick = () => seleccionarArticulo(articulo);
+                    dropdown.appendChild(div);
+                });
+                dropdown.style.display = 'block';
+            } else {
+                dropdown.style.display = 'none';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toggleLoading(false);
+        });
+}
+
+// Si el usuario escribe la clave completa y no llega a hacer clic en el
+// dropdown (por ejemplo, si le da Enter o simplemente sale del campo),
+// autoseleccionamos el artículo cuando hay una coincidencia exacta.
+function autoseleccionarPorClaveExacta() {
+    const valor = document.getElementById('claveInput').value.trim().toLowerCase();
+    if (!valor) return;
+    if (articuloSeleccionado && articuloSeleccionado.clave && articuloSeleccionado.clave.toLowerCase() === valor) {
+        return; // ya está seleccionado
+    }
+    const coincidencia = ultimaBusquedaArticulos.find(a => a.clave.toLowerCase() === valor);
+    if (coincidencia) {
+        seleccionarArticulo(coincidencia);
+        return;
+    }
+    // Si no lo teníamos en la última búsqueda (p. ej. se pegó el texto sin
+    // disparar la búsqueda), lo buscamos directo por clave exacta.
+    fetch('/aprovisionamiento_materiales/buscar-articulos/?q=' + encodeURIComponent(valor))
+        .then(response => response.json())
+        .then(data => {
+            ultimaBusquedaArticulos = data.articulos || [];
+            const exacto = ultimaBusquedaArticulos.find(a => a.clave.toLowerCase() === valor);
+            if (exacto) {
+                seleccionarArticulo(exacto);
+            }
+        })
+        .catch(error => console.error('Error:', error));
+}
+
+// Seleccionar artículo
+function seleccionarArticulo(articulo) {
+    articuloSeleccionado = articulo;
+    document.getElementById('claveInput').value = articulo.clave;
+    const peso = Number(articulo.peso_cantidad_pieza) || 0;
+    const tolerancia = Number(articulo.peso_tolerancia) || 0;
+    const pesoMaximo = Number.isFinite(Number(articulo.peso_maximo))
+        ? Number(articulo.peso_maximo)
+        : (peso + tolerancia);
+    document.getElementById('pesoXK').textContent = peso;
+    document.getElementById('pesoMax').textContent = pesoMaximo;
+    document.getElementById('pzasEmpaque').textContent = Number(articulo.piezas_empaque) || 0;
+    document.getElementById('articulosDropdown').style.display = 'none';
+    
+    // Calcular kilos requeridos sin permitir NaN
+    const cantidad = parseEnteroPzas(document.getElementById('cantidadAprovisionar').value) || 0;
+    const kilosRequeridos = peso > 0 ? (cantidad * peso) / 1000 : 0;
+    document.getElementById('kilosRequeridos').textContent = kilosRequeridos.toFixed(3);
+
+    if (!articulo.peso_cantidad_pieza) {
+        showToast('El artículo ' + articulo.clave + ' no tiene capturado su peso/pieza. Captúralo en Artículos Microsip o en la Especificación del producto.', 'warning');
+    }
+    
+    // El artículo por sí solo no define qué ODP debe imprimirse.
+    // Si todavía no hay pedido seleccionado, indicamos el paso requerido.
+    if (!pedidoSeleccionado) {
+        showToast('Artículo seleccionado. Ahora selecciona el Pedido de Producción (ODP) para ligar el aprovisionamiento.', 'warning');
+    }
+
+    // Cargar materiales aprovisionados para este artículo
+    cargarMaterialesAprovisionados(articulo);
+}
+
+// Cargar materiales aprovisionados - Ahora carga las existencias PEPS
+function cargarMaterialesAprovisionados(articulo) {
+    const container = document.getElementById('materialesAprovisionados');
+    container.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Cargando existencias PEPS...</div>';
+
+    fetch('/aprovisionamiento_materiales/existencias-api/')
+        .then(r => r.json())
+        .then(data => {
+            const existencias = (data.existencias || []).filter(e => Number(e.existencia) > 0);
+            const articulosUnicos = Array.from(new Map(existencias.map(e => [String(e.articulo_id), e])).values());
+            if (articulosUnicos.length > 0) {
+                materiales = articulosUnicos.map((mat, index) => ({
+                    id: mat.articulo_id,
+                    clave: mat.clave,
+                    descripcion: mat.descripcion,
+                    unidad_medida: mat.unidad_medida || 'Kgs',
+                    cantidad_requerida: 0,
+                    cantidad_aprovisonada: 0,
+                    porcentaje: 100,
+                    numero_lote: mat.lote || '',
+                    existencia_disponible: existencias.filter(e => String(e.articulo_id) === String(mat.articulo_id)).reduce((total, e) => total + (Number(e.existencia) || 0), 0),
+                    caducidad: mat.caducidad || '',
+                    almacen: mat.almacen || ''
+                }));
+                renderMaterialesTable();
+                container.innerHTML = `
+                    <div class="small">
+                        <div class="mb-2"><strong class="text-primary">${articulo.clave}</strong></div>
+                        <div class="mb-1"><span class="text-muted">Descripción:</span> ${articulo.descripcion || 'N/A'}</div>
+                        <div class="mb-1"><span class="text-muted">Cantidad a producir:</span> <strong>${document.getElementById('cantidadAprovisionar').value || 0} pzs</strong></div>
+                        <div class="mt-2 pt-2 border-top"><span class="badge bg-success"><i class="fas fa-layer-group me-1"></i>${existencias.length} registros de lote disponibles. Selecciona el lote que se utilizará; el inventario se valida y descuenta al guardar.</span></div>
+                    </div>`;
+            } else {
+                materiales = [];
+                renderMaterialesTable();
+                container.innerHTML = '<div class="small"><span class="badge bg-warning"><i class="fas fa-exclamation-triangle me-1"></i>No hay existencias PEPS disponibles.</span></div>';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            container.innerHTML = '<span class="text-danger">No se pudieron consultar las existencias PEPS.</span>';
+        });
+}
+
+// Seleccionar pedido
+function seleccionarPedido(pedidoId) {
+    pedidoSeleccionado = pedidoId;
+    
+    // Highlight selected row
+    document.querySelectorAll('.pedidos-panel .table tbody tr').forEach(row => row.classList.remove('selected'));
+    document.querySelector(`tr[data-pedido-id="${pedidoId}"]`)?.classList.add('selected');
+    
+    toggleLoading(true);
+    
+    // Fetch pedido data
+    fetch('/aprovisionamiento_materiales/pedido/' + pedidoId + '/')
+        .then(response => response.json())
+        .then(data => {
+            toggleLoading(false);
+            if (data.error) {
+                showToast(data.error, 'error');
+                return;
+            }
+            
+            document.getElementById('claveInput').value = data.articulo_clave || '';
+            document.getElementById('cantidadAprovisionar').value = data.cantidad_requerida || 0;
+
+            // Guardamos el artículo ligado a este pedido para poder mandarlo
+            // al guardar el aprovisionamiento.
+            articuloSeleccionado = data.articulo_id ? {
+                id: data.articulo_id,
+                clave: data.articulo_clave || '',
+            } : null;
+            
+            // Normalizamos los datos técnicos para que un campo vacío nunca
+            // se convierta en NaN ni bloquee el flujo de aprovisionamiento.
+            const esp = data.especificaciones || {};
+            const peso = Number.isFinite(Number(esp.peso)) ? Number(esp.peso) : 0;
+            const cantidad = Number(data.cantidad_requerida) || 0;
+
+            const tolerancia = Number.isFinite(Number(esp.peso_tolerancia)) ? Number(esp.peso_tolerancia) : 0;
+            const pesoMaximo = peso + tolerancia;
+            document.getElementById('pesoXK').textContent = peso;
+            document.getElementById('pesoMax').textContent = pesoMaximo;
+            document.getElementById('pzasEmpaque').textContent = Number(esp.piezas_empaque) || 0;
+            document.getElementById('tiempoMezclado').value = Number(esp.tiempo_mezclado) || 0;
+            mostrarSelectorEspecificacion(data);
+
+            // "Notas para molino": si está vacío se propone el tiempo de mezclado de la especificación.
+            const obsMolino = document.getElementById('obsMolino');
+            if (obsMolino && !obsMolino.value.trim() && esp.t_mezclado) obsMolino.value = esp.t_mezclado;
+
+            // Kilos = piezas x (peso + tolerancia) / 1000; el servidor ya lo calcula.
+            const kilosRequeridos = Number.isFinite(Number(esp.kilos_requeridos)) && Number(esp.kilos_requeridos) > 0
+                ? Number(esp.kilos_requeridos)
+                : (peso > 0 ? (cantidad * peso) / 1000 : 0);
+            document.getElementById('kilosRequeridos').textContent = kilosRequeridos.toFixed(3);
+
+            // El aviso es informativo: seleccionar un pedido nunca debe impedir
+            // continuar con el aprovisionamiento.
+            if (peso <= 0) {
+                showToast('El pedido fue seleccionado. Falta capturar el peso del producto; puedes continuar y agregarlo después en Alta de Productos y Especificaciones.', 'warning');
+            }
+            
+            // Load materials for this pedido
+            cargarMaterialesPedido(pedidoId);
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toggleLoading(false);
+        });
+}
+
+// Selector de especificación cuando la máquina del pedido tiene varias para la misma PT.
+function mostrarSelectorEspecificacion(data) {
+    const wrap = document.getElementById('especWrap');
+    const sel = document.getElementById('especSelector');
+    if (!wrap || !sel) return;
+    const lista = data.especificaciones_disponibles || [];
+    if (lista.length < 2) { wrap.classList.add('d-none'); sel.innerHTML = ''; return; }
+    sel.innerHTML = lista.map(x => '<option value="' + x.id + '">' + x.etiqueta + '</option>').join('');
+    if (data.especificacion_id) sel.value = data.especificacion_id;
+    document.getElementById('especCount').textContent = lista.length + ' disponibles';
+    document.getElementById('especHint').textContent = data.especificacion_elegida
+        ? 'Especificación guardada en el pedido.'
+        : 'Aún no elegiste: se está usando la primera. Elige la que corresponde.';
+    wrap.classList.remove('d-none');
+    if (!data.especificacion_elegida) {
+        showToast('Esta máquina tiene ' + lista.length + ' especificaciones para la PT. Elige cuál aplica.', 'warning');
+    }
+}
+
+function elegirEspecificacion(especId) {
+    if (!pedidoSeleccionado || !especId) return;
+    fetch('/aprovisionamiento_materiales/elegir-especificacion/' + pedidoSeleccionado + '/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+        body: JSON.stringify({ especificacion_id: especId })
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.success) {
+            showToast('Especificación guardada en el pedido.', 'success');
+            seleccionarPedido(pedidoSeleccionado);   // recarga peso, kilos, mezclado y materiales
+        } else {
+            showToast(res.error || 'No se pudo guardar la especificación.', 'error');
+        }
+    })
+    .catch(() => showToast('No se pudo guardar la especificación.', 'error'));
+}
+
+// Cargar materiales del pedido
+function cargarMaterialesPedido(pedidoId) {
+    fetch('/aprovisionamiento_materiales/materiales-pedido/' + pedidoId + '/')
+        .then(response => response.json())
+        .then(data => {
+            if (data.materiales) {
+                materiales = data.materiales;
+                renderMaterialesTable();
+                if (data.message) {
+                    showToast(data.message + ' (' + (data.total_materiales || 0) + ' artículos)', data.cliente_coincide ? 'success' : 'warning');
+                }
+            }
+        })
+        .catch(error => console.error('Error:', error));
+}
+
+// Agregar materiales adicionales directamente a la ODF actual.
+// Estos materiales no necesitan estar en la explosión EEP: se guardan como
+// renglones normales de MaterialAprovisionado y, por ello, aparecen también
+// en la impresión de la ODF.
+let materialExtraResultados = [];
+let materialExtraSeleccionado = null;
+let materialExtraTimer = null;
+
+function abrirAgregarMaterialODF() {
+    if (modoConsulta || !puedeEditarAprovisionamiento) {
+        showToast('No se pueden agregar materiales en modo consulta / solo lectura.', 'error');
+        return;
+    }
+    if (!pedidoSeleccionado) {
+        showToast('Selecciona primero el Pedido de Producción para agregar un material a su ODF.', 'warning');
+        return;
+    }
+    const existente = document.getElementById('agregarMaterialODFModal');
+    if (existente) {
+        bootstrap.Modal.getOrCreateInstance(existente).show();
+        document.getElementById('materialExtraInput')?.focus();
+        return;
+    }
+
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+    <div class="modal fade" id="agregarMaterialODFModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header bg-primary text-white">
+            <h5 class="modal-title"><i class="fas fa-boxes-stacked me-2"></i>Agregar material a la ODF</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="alert alert-info py-2 small mb-3">
+              Este material se agregará únicamente al aprovisionamiento/ODF actual. No modifica la explosión EEP ni el catálogo del PT.
+            </div>
+            <label class="form-label fw-bold">Material / artículo</label>
+            <div class="position-relative">
+              <input id="materialExtraInput" type="text" class="form-control" autocomplete="off" placeholder="Escribe clave o descripción...">
+              <div id="materialExtraResultados" class="list-group position-absolute w-100 shadow" style="z-index:3000;max-height:240px;overflow-y:auto;display:none"></div>
+            </div>
+            <div id="materialExtraSeleccionado" class="small text-success mt-2" style="min-height:20px"></div>
+            <div class="row g-3 mt-1">
+              <div class="col-md-4">
+                <label class="form-label">Cantidad requerida</label>
+                <input id="materialExtraCantidad" type="number" class="form-control" min="0" step="0.001" value="0">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">% (captura manual)</label>
+                <input id="materialExtraPorcentaje" type="number" class="form-control" min="0" max="100" step="0.01" value="0">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label">Cantidad a aprovisionar</label>
+                <input id="materialExtraAprovisionado" type="number" class="form-control" min="0" step="0.001" value="0">
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-primary" onclick="confirmarAgregarMaterialODF()"><i class="fas fa-plus me-1"></i>Agregar a materiales requeridos</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+    document.body.appendChild(wrap.firstElementChild);
+
+    const input = document.getElementById('materialExtraInput');
+    input.addEventListener('input', () => {
+        materialExtraSeleccionado = null;
+        document.getElementById('materialExtraSeleccionado').textContent = '';
+        const q = input.value.trim();
+        clearTimeout(materialExtraTimer);
+        if (q.length < 2) {
+            document.getElementById('materialExtraResultados').style.display = 'none';
+            return;
+        }
+        materialExtraTimer = setTimeout(() => buscarMaterialExtra(q), 250);
+    });
+    input.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter') {
+            ev.preventDefault();
+            if (materialExtraResultados.length === 1) elegirMaterialExtra(materialExtraResultados[0]);
+        }
+    });
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('agregarMaterialODFModal')).show();
+    setTimeout(() => input.focus(), 250);
+}
+
+async function buscarMaterialExtra(q) {
+    try {
+        const resp = await fetch('/aprovisionamiento_materiales/buscar-articulos/?q=' + encodeURIComponent(q), {headers: {'Accept': 'application/json'}});
+        const data = await resp.json();
+        materialExtraResultados = data.articulos || [];
+        const box = document.getElementById('materialExtraResultados');
+        if (!box) return;
+        box.innerHTML = materialExtraResultados.length
+            ? materialExtraResultados.map((a, i) => `<button type="button" class="list-group-item list-group-item-action" onclick="elegirMaterialExtra(materialExtraResultados[${i}])"><strong>${escaparHTML(a.clave)}</strong> - ${escaparHTML(a.descripcion)} <small class="text-muted">(${escaparHTML(a.unidad_medida || '')})</small></button>`).join('')
+            : '<div class="list-group-item text-muted">No se encontraron materiales.</div>';
+        box.style.display = 'block';
+    } catch (e) {
+        console.error(e);
+        showToast('No se pudo buscar el material.', 'error');
+    }
+}
+
+function elegirMaterialExtra(art) {
+    materialExtraSeleccionado = art;
+    const input = document.getElementById('materialExtraInput');
+    const box = document.getElementById('materialExtraResultados');
+    input.value = art.clave;
+    document.getElementById('materialExtraSeleccionado').innerHTML = `<strong>${escaparHTML(art.clave)}</strong> - ${escaparHTML(art.descripcion)} · Disponible: ${Number(art.stock || 0).toFixed(3)} ${escaparHTML(art.unidad_medida || '')}`;
+    box.style.display = 'none';
+}
+
+function confirmarAgregarMaterialODF() {
+    if (!materialExtraSeleccionado) {
+        showToast('Selecciona un material de la lista.', 'error');
+        return;
+    }
+    const cantidad = Number(document.getElementById('materialExtraCantidad').value) || 0;
+    const aprovisionado = Number(document.getElementById('materialExtraAprovisionado').value) || 0;
+    const porcentaje = Number(document.getElementById('materialExtraPorcentaje').value) || 0;
+    if (cantidad < 0 || aprovisionado < 0 || porcentaje < 0 || porcentaje > 100) {
+        showToast('Revisa las cantidades y el porcentaje capturado.', 'error');
+        return;
+    }
+
+    materiales.push({
+        id: materialExtraSeleccionado.id,
+        clave: materialExtraSeleccionado.clave,
+        descripcion: materialExtraSeleccionado.descripcion,
+        descripcion_microsip: materialExtraSeleccionado.descripcion,
+        unidad_medida: materialExtraSeleccionado.unidad_medida || 'Kgs',
+        existencia_disponible: Number(materialExtraSeleccionado.stock) || 0,
+        material_tipo: 'Material adicional',
+        opcion: 'Agregado manualmente a la ODF',
+        cantidad_requerida: cantidad,
+        porcentaje: porcentaje,
+        cantidad_aprovisonada: aprovisionado,
+        numero_lote: '',
+        lotes: []
+    });
+
+    renderMaterialesTable();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('agregarMaterialODFModal')).hide();
+    showToast(materialExtraSeleccionado.clave + ' agregado a Materiales Requeridos. Se mostrará en la ODF al guardar e imprimir.', 'success');
+}
+
+// Render materiales table
+function renderMaterialesTable() {
+    const tbody = document.getElementById('materialesTableBody');
+    
+    if (materiales.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-inbox"></i><h5>No hay materiales disponibles</h5><p class="mb-0">El PT/cliente no tiene artículos configurados en Integración EEP.</p></div></td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = materiales.map((mat, index) => `
+        <tr>
+            <td><span class="clave-highlight">${mat.clave}</span></td>
+            <td>
+                <div class="fw-semibold" style="color: #1e40af;">${mat.descripcion}</div>
+                ${mat.descripcion_microsip && mat.descripcion_microsip !== mat.descripcion ? `<small class="text-muted">Microsip: ${mat.descripcion_microsip}</small>` : ''}
+            </td>
+            <td>
+                <span class="badge bg-info text-dark">${mat.material_tipo || 'Material'}</span>
+                ${mat.opcion ? `<br><small class="text-muted">${mat.opcion}</small>` : ''}
+            </td>
+            <td><span class="badge bg-secondary">${mat.unidad_medida || 'Kgs'}</span><br><small class="text-muted">Disp: ${(Number(mat.existencia_disponible)||0).toFixed(3)}</small></td>
+            <td>
+                <div class="mb-1"><small class="text-muted">Requerida:</small> <span class="quantity-cell">${mat.cantidad_requerida.toFixed(3)}</span></div>
+                <div class="d-flex align-items-center gap-2">
+                    <small class="text-muted">Aprov:</small>
+                    <input type="text" inputmode="decimal" class="form-control form-control-sm" style="width: 80px;" value="${mat.cantidad_aprovisonada || 0}" onchange="actualizarAprovisionado(${index}, this.value)" data-index="${index}" ${(mat.lotes && mat.lotes.length > 1) ? 'readonly title="Suma de los lotes asignados"' : ''}>
+                </div>
+                <div class="mt-1">
+                    ${(mat.lotes && mat.lotes.length) ? mat.lotes.map(l => `<span class="badge bg-light text-dark border me-1 mb-1"><i class="fas fa-tag me-1"></i>${escaparHTML(l.numero_lote)}: ${(Number(l.cantidad)||0).toFixed(3)}</span>`).join('') : '<small class="text-muted">Sin lote elegido</small>'}
+                    <button type="button" class="btn btn-sm btn-outline-primary py-0 ms-1" onclick="asignarLote(${index})"><i class="fas fa-layer-group me-1"></i>Elegir lote</button>
+                </div>
+                            </td>
+            <td>
+                <input type="number" class="percentage-input" value="${mat.porcentaje}" onchange="actualizarPorcentaje(${index}, this.value)" data-index="${index}">
+                <small class="text-muted ms-1">%</small>
+            </td>
+            <td>
+                <div class="d-flex gap-1">
+                    <button class="btn btn-outline-primary btn-sm" onclick="asignarLote(${index})" title="Asignar uno o varios lotes">
+                        <i class="fas fa-tags"></i>${(mat.lotes && mat.lotes.length > 1) ? ` <span class="badge bg-primary">${mat.lotes.length}</span>` : ''}
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="quitarMaterial(${index})" title="Quitar">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+// Quitar material de la tabla
+function quitarMaterial(index) {
+    materiales.splice(index, 1);
+    renderMaterialesTable();
+    showToast('Material eliminado', 'success');
+}
+
+// Actualizar porcentaje
+function actualizarPorcentaje(index, valor) {
+    materiales[index].porcentaje = parseCantidadLocal(valor, '%') || 0;
+}
+
+// Actualizar aprovisionado
+function actualizarAprovisionado(index, valor) {
+    materiales[index].cantidad_aprovisonada = parseCantidadLocal(valor, materiales[index]?.unidad_medida || 'Kgs') || 0;
+    // Con un solo lote elegido, la cantidad aprovisionada es la de ese lote.
+    const m = materiales[index];
+    if (m.lotes && m.lotes.length === 1) m.lotes[0].cantidad = m.cantidad_aprovisonada;
+}
+
+// Elegir un lote real del catálogo de existencias para el material.
+function elegirLoteMaterial(index, valor) {
+    const m = materiales[index];
+    const seleccionado = lotesDelArticulo(m.id).find(e => String(e.id) === String(valor));
+    if (!seleccionado) { m.lotes = []; m.numero_lote = ''; renderMaterialesTable(); return; }
+    const num = seleccionado.lote;
+    let cant = Number(m.cantidad_aprovisonada) || 0;
+    if (cant <= 0) {   // si aún no hay cantidad, propone la requerida
+        cant = Number(m.cantidad_requerida) || 0;
+        m.cantidad_aprovisonada = cant;
+    }
+    m.lotes = [{ lote_id: seleccionado.id, numero_lote: num, cantidad: cant }];
+    m.numero_lote = num;
+    renderMaterialesTable();
+}
+
+// ---------- Asignar uno o varios lotes a un mismo material ----------
+let loteMatIndex = null;
+let loteBorrador = [];
+
+function lotesDelArticulo(articuloId) {
+    return existenciasLotes.filter(e => String(e.articulo_id) === String(articuloId));
+}
+
+function asegurarModalLotes() {
+    if (document.getElementById('lotesMaterialModal')) return;
+    const div = document.createElement('div');
+    div.innerHTML = `
+    <div class="modal fade" id="lotesMaterialModal" tabindex="-1">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title"><i class="fas fa-tags me-2"></i>Elegir lote de existencia</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div id="lotesModalInfo" class="mb-3"></div>
+            <div id="lotesModalFilas"></div>
+            <div class="d-flex gap-2 mt-2 flex-wrap">
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="sugerirLotesPEPS()"><i class="fas fa-wand-magic-sparkles me-1"></i>Completar con PEPS</button>
+            </div>
+            <div id="lotesModalTotal" class="mt-3 fw-semibold"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-success" onclick="aplicarLotes()"><i class="fas fa-check me-1"></i>Aplicar lotes</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+    document.body.appendChild(div.firstElementChild);
+}
+
+function asignarLote(index) {
+    if (modoConsulta || !puedeEditarAprovisionamiento) {
+        showToast('No se pueden modificar los lotes en modo consulta / solo lectura.', 'error');
+        return;
+    }
+    const m = materiales[index];
+    loteMatIndex = index;
+    if (m.lotes && m.lotes.length) {
+        loteBorrador = m.lotes.map(l => ({ lote_id: l.lote_id || null, numero_lote: l.numero_lote, cantidad: Number(l.cantidad) || 0 }));
+    } else if (m.numero_lote) {
+        const existente = lotesDelArticulo(m.id).find(e => e.lote === m.numero_lote);
+        loteBorrador = [{ lote_id: existente?.id || null, numero_lote: m.numero_lote, cantidad: Number(m.cantidad_aprovisonada) || 0 }];
+    } else {
+        loteBorrador = [];
+    }
+    asegurarModalLotes();
+    document.getElementById('lotesModalInfo').innerHTML =
+        `<span class="clave-highlight">${escaparHTML(m.clave)}</span> <span class="ms-2">${escaparHTML(m.descripcion || '')}</span>
+         <div class="small text-muted mt-1">Requerida: <strong>${(Number(m.cantidad_requerida)||0).toFixed(3)}</strong> ${escaparHTML(m.unidad_medida || 'Kgs')}. Puedes tomar el material de varios lotes distintos.</div>`;
+    renderFilasLotes();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('lotesMaterialModal')).show();
+}
+
+function renderFilasLotes() {
+    const m = materiales[loteMatIndex];
+    const disp = lotesDelArticulo(m.id);
+    const req = Number(m.cantidad_requerida) || 0;
+    // Solo conservamos renglones con lote real y cantidad > 0.
+    loteBorrador = loteBorrador.filter(l => l.lote_id && Number(l.cantidad) > 0);
+    const contenedor = document.getElementById('lotesModalFilas');
+    if (!disp.length) {
+        contenedor.innerHTML = '<div class="alert alert-warning mb-0"><i class="fas fa-exclamation-triangle me-1"></i>No hay lotes con existencia para este material.</div>';
+        actualizarTotalLotes();
+        return;
+    }
+    const tomadoTotal = () => loteBorrador.reduce((a, x) => a + (Number(x.cantidad) || 0), 0);
+    contenedor.innerHTML = '<div class="row g-3">' + disp.map((e, k) => {
+        const fila = loteBorrador.find(l => Number(l.lote_id) === Number(e.id));
+        const tomado = fila ? Number(fila.cantidad) || 0 : 0;
+        const existencia = Number(e.existencia) || 0;
+        const stockBajo = req > 0 && existencia < req;
+        const peps = k === 0;
+        return `
+        <div class="col-md-6">
+          <div class="card h-100 ${tomado > 0 ? 'border-success border-2' : ''}" style="border-radius:10px;overflow:hidden;">
+            <div class="px-3 py-1 text-white fw-semibold d-flex justify-content-between align-items-center" style="background:#1e3a8a;">
+              <span>Microsip Existencias PEPS</span>
+              ${peps ? '<span class="badge bg-warning text-dark">Más antiguo</span>' : ''}
+            </div>
+            <div class="card-body py-2">
+              <div class="fw-bold" style="color:#15803d;">${escaparHTML(e.almacen || 'Almacén')}</div>
+              <div class="d-flex justify-content-between align-items-end">
+                <div>
+                  <div class="small text-muted">Lote</div>
+                  <div class="fs-5 fw-semibold">${escaparHTML(e.lote)}</div>
+                  <div class="small">${escaparHTML((e.fecha_ingreso || '').split(' ')[0])}${e.caducidad ? ' · Cad. ' + escaparHTML(e.caducidad) : ''}</div>
+                </div>
+                <div class="text-end">
+                  ${stockBajo ? '<span class="badge bg-danger mb-1">Stock bajo</span><br>' : ''}
+                  <div class="small text-muted">Existencia</div>
+                  <div class="fs-4 fw-bold ${stockBajo ? 'text-danger' : 'text-primary'}">${existencia.toFixed(3)}</div>
+                </div>
+              </div>
+              <div class="d-flex gap-2 mt-2 align-items-center">
+                <input type="text" inputmode="decimal" class="form-control form-control-sm"
+                       placeholder="Cantidad" value="${tomado > 0 ? tomado : ''}"
+                       oninput="cambiarCantidadLote(${e.id}, this.value)" id="cantLote_${e.id}">
+                <button type="button" class="btn btn-sm btn-outline-success text-nowrap" onclick="aprovisionarLote(${e.id})">
+                  <i class="fas fa-fill-drip me-1"></i>Aprovisionar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }).join('') + '</div>';
+    actualizarTotalLotes();
+}
+
+// Fija la cantidad tomada de un lote (sin volver a pintar para no perder el foco).
+function cambiarCantidadLote(loteId, valor) {
+    const m = materiales[loteMatIndex];
+    const e = lotesDelArticulo(m.id).find(x => Number(x.id) === Number(loteId));
+    if (!e) return;
+    let cant = Math.max(0, parseCantidadLocal(valor, m?.unidad_medida || 'Kgs') || 0);
+    if (cant > Number(e.existencia)) {
+        cant = Number(e.existencia);
+        const inp = document.getElementById('cantLote_' + loteId);
+        if (inp) inp.value = cant;
+        showToast('No puedes tomar más de la existencia del lote (' + cant.toFixed(3) + ').', 'warning');
+    }
+    const idx = loteBorrador.findIndex(l => Number(l.lote_id) === Number(loteId));
+    if (cant <= 0) { if (idx >= 0) loteBorrador.splice(idx, 1); }
+    else if (idx >= 0) loteBorrador[idx].cantidad = cant;
+    else loteBorrador.push({ lote_id: e.id, numero_lote: e.lote, cantidad: cant });
+    actualizarTotalLotes();
+}
+
+// Botón "Aprovisionar": toma de este lote lo que falta por surtir (o toda su existencia).
+function aprovisionarLote(loteId) {
+    const m = materiales[loteMatIndex];
+    const e = lotesDelArticulo(m.id).find(x => Number(x.id) === Number(loteId));
+    if (!e) return;
+    const req = Number(m.cantidad_requerida) || 0;
+    const otros = loteBorrador.filter(l => Number(l.lote_id) !== Number(loteId)).reduce((a, l) => a + (Number(l.cantidad) || 0), 0);
+    let falta = req > 0 ? req - otros : Number(e.existencia);
+    if (falta <= 0.0005) { showToast('Ya está surtida la cantidad requerida con otros lotes.', 'info'); return; }
+    const toma = Math.round(Math.min(falta, Number(e.existencia)) * 1000) / 1000;
+    cambiarCantidadLote(loteId, toma);
+    renderFilasLotes();
+}
+
+function actualizarTotalLotes() {
+    const m = materiales[loteMatIndex];
+    const total = loteBorrador.reduce((a, l) => a + (Number(l.cantidad) || 0), 0);
+    const req = Number(m.cantidad_requerida) || 0;
+    const el = document.getElementById('lotesModalTotal');
+    const diff = total - req;
+    el.innerHTML = `Total a aprovisionar: <span class="text-primary">${total.toFixed(3)}</span> ${escaparHTML(m.unidad_medida || 'Kgs')}` +
+        (req > 0 ? ` <small class="${Math.abs(diff) < 0.0005 ? 'text-success' : 'text-muted'}">(${diff >= 0 ? '+' : ''}${diff.toFixed(3)} vs. requerida)</small>` : '');
+}
+
+function agregarFilaLote() { loteBorrador.push({ lote_id: null, numero_lote: '', cantidad: 0 }); renderFilasLotes(); }
+function quitarFilaLote(i) {
+    loteBorrador.splice(i, 1);
+    if (!loteBorrador.length) loteBorrador.push({ lote_id: null, numero_lote: '', cantidad: 0 });
+    renderFilasLotes();
+}
+
+function sugerirLotesPEPS() {
+    const m = materiales[loteMatIndex];
+    let pendiente = Number(m.cantidad_requerida) || 0;
+    if (pendiente <= 0) { showToast('Este material no tiene cantidad requerida para repartir.', 'warning'); return; }
+    const sugeridos = [];
+    for (const e of lotesDelArticulo(m.id)) {   // ya vienen ordenados por PEPS
+        if (pendiente <= 0) break;
+        const toma = Math.min(Number(e.existencia), pendiente);
+        if (toma > 0) { sugeridos.push({ lote_id: e.id, numero_lote: e.lote, cantidad: Math.round(toma * 1000) / 1000 }); pendiente -= toma; }
+    }
+    if (!sugeridos.length) { showToast('No hay lotes con existencia para este material.', 'warning'); return; }
+    loteBorrador = sugeridos;
+    renderFilasLotes();
+    if (pendiente > 0.0005) showToast('Las existencias no alcanzan; faltan ' + pendiente.toFixed(3), 'warning');
+}
+
+function aplicarLotes() {
+    const m = materiales[loteMatIndex];
+    const juntos = {};
+    for (const l of loteBorrador) {
+        const num = (l.numero_lote || '').trim();
+        const cant = Number(l.cantidad) || 0;
+        if (!num && cant <= 0) continue;
+        if (!num) { showToast('Hay una cantidad sin número de lote.', 'error'); return; }
+        if (cant <= 0) { showToast('El lote ' + num + ' necesita una cantidad mayor a cero.', 'error'); return; }
+        const loteReal = lotesDelArticulo(m.id).find(e => Number(e.id) === Number(l.lote_id));
+        if (!loteReal || loteReal.lote !== num) { showToast('Selecciona un lote de existencia válido.', 'error'); return; }
+        const claveLote = String(loteReal.id);
+        const acumulado = (juntos[claveLote]?.cantidad || 0) + cant;
+        juntos[claveLote] = { lote_id: loteReal.id, numero_lote: num, cantidad: acumulado };
+    }
+    const lotes = Object.values(juntos).map(l => ({ lote_id: l.lote_id, numero_lote: l.numero_lote, cantidad: Math.round(l.cantidad * 1000) / 1000 }));
+    m.lotes = lotes;
+    m.numero_lote = lotes.map(l => l.numero_lote).join(', ');
+    if (lotes.length) m.cantidad_aprovisonada = Math.round(lotes.reduce((a, l) => a + l.cantidad, 0) * 1000) / 1000;
+    bootstrap.Modal.getInstance(document.getElementById('lotesMaterialModal'))?.hide();
+    renderMaterialesTable();
+    showToast(lotes.length ? (lotes.length + ' lote(s) asignado(s) a ' + m.clave) : 'Lotes quitados; se usará PEPS al completar', 'success');
+}
+
+// Calcular materiales
+function calcularMateriales() {
+    const cantidad = parseEnteroPzas(document.getElementById('cantidadAprovisionar').value) || 0;
+    const peso = parseFloat(document.getElementById('pesoXK').textContent) || 0;
+    const kilosRequeridos = (cantidad * peso) / 1000;
+    document.getElementById('kilosRequeridos').textContent = kilosRequeridos.toFixed(3);
+}
+
+// Cargar existencias
+function cargarExistencias() {
+    window.location.href = '/aprovisionamiento_materiales/existencias/';
+}
+
+// Ver logs
+function verLogs() {
+    window.location.href = '/aprovisionamiento_materiales/logs/';
+}
+
+// Guardar aprovisionamiento
+function guardarAprovisionamiento(imprimir = false, imprimirControl = false, imprimirAmbos = false, imprimirArranque = false) {
+    if (!puedeEditarAprovisionamiento) {
+        showToast('Este usuario tiene acceso de solo lectura a Aprovisionamiento de Materiales.', 'error');
+        return;
+    }
+    if (!pedidoSeleccionado) {
+        showToast('Selecciona primero el Pedido de Producción (ODP). Es necesario para que el documento muestre ODP, SOLICITADA, REQUERIDA, CANTIDAD y ODF.', 'error');
+        document.querySelector('.pedidos-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    if (!articuloSeleccionado) {
+        showToast('El Pedido seleccionado no tiene una Clave PT válida.', 'error');
+        return;
+    }
+
+    toggleLoading(true);
+    
+    const data = {
+        id: aprovisionamientoActual,   // si es null el backend crea uno nuevo
+        pedido_id: pedidoSeleccionado,
+        articulo_id: articuloSeleccionado ? articuloSeleccionado.id : null,
+        cantidad_produccion: parseEnteroPzas(document.getElementById('cantidadAprovisionar').value) || 0,
+        kilos_requeridos: parseFloat(document.getElementById('kilosRequeridos').textContent) || 0,
+        tiempo_mezclado: parseCantidadLocal(document.getElementById('tiempoMezclado').value, 'Kgs') || 0,
+        completo: document.getElementById('completoToggle').checked,
+        observaciones_molino: document.getElementById('obsMolino').value,
+        observaciones_pedido: document.getElementById('obsPedido').value,
+        año: new Date().getFullYear(),
+        materiales: materiales.map(m => ({
+            articulo_id: m.id,
+            porcentaje: m.porcentaje,
+            cantidad_requerida: m.cantidad_requerida,
+            cantidad_aprovisonada: m.cantidad_aprovisonada || 0,
+            numero_lote: m.numero_lote || '',
+            lotes: ((m.lotes && m.lotes.length) ? m.lotes
+                    : ((m.numero_lote && (Number(m.cantidad_aprovisonada) || 0) > 0 && !String(m.numero_lote).includes(','))
+                        ? [{ numero_lote: m.numero_lote, cantidad: m.cantidad_aprovisonada }] : []))
+                .map(l => ({ lote_id: l.lote_id || null, numero_lote: l.numero_lote, cantidad: l.cantidad }))
+        }))
+    };
+
+    fetch('/aprovisionamiento_materiales/guardar/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        toggleLoading(false);
+        if (data.success) {
+            const eraNuevo = !aprovisionamientoActual;
+            aprovisionamientoActual = data.id;
+            const liberado = !!data.programa_produccion?.disponible || !!document.getElementById('completoToggle')?.checked;
+            actualizarBotonLiberar(liberado);
+            actualizarIndicadorRegistro();
+            let mensajeBase = eraNuevo
+                ? 'Aprovisionamiento creado (#' + data.id + ')'
+                : 'Aprovisionamiento #' + data.id + ' actualizado';
+            let tipoToast = 'success';
+            if (data.programa_produccion) {
+                if (data.programa_produccion.creado) {
+                    mensajeBase += ' · ✅ ODF enviada a Programa de Producción';
+                } else if (data.programa_produccion.motivo && data.programa_produccion.motivo.indexOf('máquina') !== -1) {
+                    mensajeBase += ' · ⚠️ ' + data.programa_produccion.motivo;
+                    tipoToast = 'warning';
+                }
+            }
+            showToast(mensajeBase, tipoToast);
+            if (imprimir && data.id) {
+                window.open('/aprovisionamiento_materiales/imprimir/' + data.id + '/', '_blank');
+            }
+            if (imprimirControl && data.id) {
+                window.open('/aprovisionamiento_materiales/formato-control/' + data.id + '/', '_blank');
+            }
+            if (imprimirAmbos && data.id) {
+                window.open('/aprovisionamiento_materiales/documentos/' + data.id + '/', '_blank');
+            }
+            if (imprimirArranque && data.id) {
+                window.open('/aprovisionamiento_materiales/formato-arranque/' + data.id + '/', '_blank');
+            }
+        } else {
+            showToast(data.error || 'Error al guardar', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        toggleLoading(false);
+        showToast('Error al guardar el aprovisionamiento', 'error');
+    });
+}
+
+// Get CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function(e) {
+    if (!e.target.matches('#claveInput') && !e.target.closest('.search-container')) {
+        document.getElementById('articulosDropdown').style.display = 'none';
+    }
+});
+
+// Permiso real del usuario: consulta no puede crear, editar, liberar ni eliminar.
+const puedeEditarAprovisionamiento = {{ module_write_access.aprovisionamiento_materiales|yesno:"true,false" }};
+const esAdministradorEEP = {{ es_admin|yesno:"true,false" }};
+
+function aplicarModoSoloLecturaAprovisionamiento() {
+    if (puedeEditarAprovisionamiento) return;
+    // Bloquea controles de captura/configuración.
+    document.querySelectorAll('#materialesTableBody input, #obsMolino, #obsPedido, #cantidadAprovisionar, #tiempoMezclado, #completoToggle, #claveInput, #configExplosionModal input, #configExplosionModal select, #configExplosionModal textarea')
+        .forEach(el => {
+            el.setAttribute('readonly', 'readonly');
+            el.setAttribute('disabled', 'disabled');
+        });
+    // Oculta/desactiva únicamente las acciones que escriben datos.
+    document.querySelectorAll('[onclick*="guardarAprovisionamiento"], [onclick*="liberarODF"], [onclick*="agregarMaterialConfig"], [onclick*="eliminarMaterialConfig"]').forEach(btn => {
+        btn.setAttribute('disabled', 'disabled');
+        btn.classList.add('disabled');
+        btn.title = 'Solo lectura: no tienes permiso para modificar Aprovisionamiento de Materiales';
+    });
+    const config = document.querySelector('[data-bs-target="#configExplosionModal"]');
+    if (config) { config.setAttribute('disabled', 'disabled'); config.classList.add('disabled'); }
+    const indicador = document.getElementById('indicadorRegistro');
+    if (indicador) indicador.insertAdjacentHTML('afterbegin', '<span class="badge bg-info text-dark me-2">SOLO LECTURA</span>');
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Aprovisionamiento de materiales initialized');
+    aplicarModoSoloLecturaAprovisionamiento();
+
+    const editarId = '{{ editar_id }}';
+    const verId = '{{ solo_consulta }}';
+    if (editarId) {
+        cargarAprovisionamiento(editarId, false);
+    } else if (verId) {
+        cargarAprovisionamiento(verId, true);
+    }
+});
+
+// ---------------------------------------------------------------------------
+// Consulta / modificación de registros existentes
+// ---------------------------------------------------------------------------
+
+function actualizarIndicadorRegistro() {
+    const cont = document.getElementById('indicadorRegistro');
+    const btnLiberar = document.getElementById('btnLiberarODF');
+    if (!cont) return;
+    if (!aprovisionamientoActual) {
+        cont.innerHTML = '<span class="badge bg-secondary">Registro nuevo</span>';
+        if (btnLiberar) btnLiberar.classList.add('d-none');
+        return;
+    }
+    cont.innerHTML =
+        '<span class="badge ' + (modoConsulta ? 'bg-info text-dark' : 'bg-warning text-dark') + '">' +
+        (modoConsulta ? 'Consultando' : 'Editando') + ' aprovisionamiento #' + aprovisionamientoActual + '</span> ' +
+        '<button class="btn btn-sm btn-outline-secondary ms-2" onclick="nuevoAprovisionamiento()">' +
+        '<i class="fas fa-plus"></i> Nuevo</button> ' +
+        '<a class="btn btn-sm btn-outline-dark" target="_blank" ' +
+        'href="/aprovisionamiento_materiales/documentos/' + aprovisionamientoActual + '/">' +
+        '<i class="fas fa-file-invoice"></i> Documentos</a>';
+}
+
+
+function actualizarBotonLiberar(completo) {
+    const btn = document.getElementById('btnLiberarODF');
+    if (!btn) return;
+    const mostrar = !!aprovisionamientoActual && !completo && !modoConsulta;
+    btn.classList.toggle('d-none', !mostrar);
+    // Solo admin: "Devolver materiales" aparece cuando la ODF ya está liberada.
+    const dev = document.getElementById('btnDevolverMateriales');
+    if (dev) dev.classList.toggle('d-none', !(!!aprovisionamientoActual && !!completo));
+}
+
+async function liberarODF() {
+    if (!esAdministradorEEP) { showToast('Solo el administrador puede liberar materiales.', 'error'); return; }
+    if (!puedeEditarAprovisionamiento) {
+        showToast('Este usuario tiene acceso de solo lectura a Aprovisionamiento de Materiales.', 'error');
+        return;
+    }
+    if (!aprovisionamientoActual) {
+        showToast('Primero guarda el aprovisionamiento.', 'warning');
+        return;
+    }
+    if (!pedidoSeleccionado) {
+        showToast('La ODF no está ligada a un Pedido de Producción.', 'error');
+        return;
+    }
+
+    const confirmar = confirm(
+        '¿Liberar los materiales de esta ODF?\\n\\n' +
+        'Se aplicará el consumo PEPS del material capturado y la ODF quedará disponible para programarse en Programa de Producción.'
+    );
+    if (!confirmar) return;
+
+    toggleLoading(true);
+    try {
+        const response = await fetch('/aprovisionamiento_materiales/liberar/' + aprovisionamientoActual + '/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({})
+        });
+        const respuestaTexto = await response.text();
+        let data = {};
+        try {
+            data = respuestaTexto ? JSON.parse(respuestaTexto) : {};
+        } catch (parseError) {
+            console.error('Respuesta no JSON al liberar ODF:', respuestaTexto);
+            data = { error: 'El servidor respondió con un formato inesperado (HTTP ' + response.status + '). Revisa la terminal de Django.' };
+        }
+        toggleLoading(false);
+
+        if (!response.ok || !data.success) {
+            showToast(data.error || ('No se pudo liberar la ODF (HTTP ' + response.status + ').'), 'error');
+            console.error('Error al liberar ODF:', response.status, data);
+            return;
+        }
+
+        const completo = document.getElementById('completoToggle');
+        if (completo) completo.checked = true;
+        const label = document.getElementById('toggleLabel');
+        if (label) {
+            label.textContent = 'Completo / Liberado';
+            label.classList.remove('text-muted');
+            label.classList.add('text-success');
+        }
+        actualizarBotonLiberar(true);
+        showToast('✅ ' + data.message, 'success');
+
+        // La ODF ya quedó disponible; abre el módulo de programación para que
+        // el usuario pueda seleccionarla inmediatamente.
+        setTimeout(() => {
+            window.location.href = '/programa_produccion/';
+        }, 900);
+    } catch (error) {
+        console.error(error);
+        toggleLoading(false);
+        showToast('No se pudo completar la solicitud de liberación. Revisa la conexión y la consola del navegador.', 'error');
+    }
+}
+
+// Solo administrador: regresa al inventario todos los materiales de la ODF para poder corregirla.
+async function devolverMateriales() {
+    if (!esAdministradorEEP) { showToast('Solo el administrador puede devolver materiales.', 'error'); return; }
+    if (!aprovisionamientoActual) { showToast('Selecciona primero un aprovisionamiento guardado.', 'warning'); return; }
+    const motivo = prompt('Motivo de la devolución de materiales (obligatorio):');
+    if (motivo === null) return;
+    if (motivo.trim().length < 5) { showToast('Escribe un motivo de al menos 5 caracteres.', 'error'); return; }
+    if (!confirm('Se devolverán al inventario TODOS los materiales de esta ODF y saldrá de Programa de Producción. ¿Continuar?')) return;
+    toggleLoading(true);
+    try {
+        const r = await fetch('/aprovisionamiento_materiales/devolver/' + aprovisionamientoActual + '/', {
+            method: 'POST',
+            headers: {'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json'},
+            body: JSON.stringify({motivo: motivo.trim()})
+        });
+        const data = await r.json();
+        toggleLoading(false);
+        if (!r.ok || !data.success) { showToast(data.error || 'No se pudo devolver los materiales.', 'error'); return; }
+        showToast('✅ ' + data.message, 'success');
+        setTimeout(() => window.location.reload(), 900);
+    } catch (err) {
+        console.error(err);
+        toggleLoading(false);
+        showToast('Error al devolver los materiales.', 'error');
+    }
+}
+
+function cargarAprovisionamiento(id, soloConsulta) {
+    toggleLoading(true);
+    fetch('/aprovisionamiento_materiales/detalle/' + id + '/')
+        .then(r => r.json())
+        .then(data => {
+            toggleLoading(false);
+            if (data.error) { showToast(data.error, 'error'); return; }
+
+            aprovisionamientoActual = data.id;
+            modoConsulta = !!soloConsulta;
+            pedidoSeleccionado = data.pedido_id;
+            articuloSeleccionado = data.articulo_id
+                ? { id: data.articulo_id, clave: data.articulo_clave || '' }
+                : null;
+
+            const setVal = (id, valor) => { const el = document.getElementById(id); if (el) el.value = valor; };
+            const setTxt = (id, valor) => { const el = document.getElementById(id); if (el) el.textContent = valor; };
+
+            setVal('claveInput', data.articulo_clave || '');
+            setVal('cantidadAprovisionar', data.cantidad_produccion || 0);
+            setVal('tiempoMezclado', data.tiempo_mezclado || 0);
+            setVal('obsMolino', data.observaciones_molino || '');
+            setVal('obsPedido', data.observaciones_pedido || '');
+            setTxt('kilosRequeridos', (data.kilos_requeridos || 0).toFixed(3));
+
+            const completo = document.getElementById('completoToggle');
+            if (completo) completo.checked = !!data.completo;
+            actualizarBotonLiberar(!!data.completo);
+
+            materiales = (data.materiales || []).map(m => Object.assign({ lotes: [] }, m));
+            renderMaterialesTable();
+
+            // Resalta el pedido asociado en el panel lateral, si está visible
+            if (data.pedido_id) {
+                document.querySelectorAll('.pedidos-panel .table tbody tr')
+                    .forEach(row => row.classList.remove('selected'));
+                document.querySelector(`tr[data-pedido-id="${data.pedido_id}"]`)?.classList.add('selected');
+            }
+
+            if (modoConsulta) {
+                // En consulta se bloquea la edición para no alterar el registro
+                document.querySelectorAll('#materialesTableBody input, #obsMolino, #obsPedido, #cantidadAprovisionar, #tiempoMezclado')
+                    .forEach(el => el.setAttribute('readonly', 'readonly'));
+            }
+
+            actualizarIndicadorRegistro();
+            showToast('Aprovisionamiento #' + data.id + ' cargado', 'success');
+        })
+        .catch(err => {
+            console.error('Error:', err);
+            toggleLoading(false);
+            showToast('No se pudo cargar el aprovisionamiento', 'error');
+        });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    configPrepararAutocompletado();
+    const modalCfg = document.getElementById('configExplosionModal');
+    if (modalCfg) modalCfg.addEventListener('shown.bs.modal', () => document.getElementById('configArticuloInput').focus());
+});
+
+function nuevoAprovisionamiento() {
+    window.location.href = '/aprovisionamiento_materiales/';
+}
+
+// Configuración de Explosión de Materiales
+let materialesConfig = [];
+
+// --- Autocompletado de artículo (clave o descripción) ---
+let configArticuloSel = null;      // {id, clave, descripcion, unidad_medida, stock}
+let configResultados = [];
+let configIndiceActivo = -1;
+let configBusquedaTimer = null;
+let configBusquedaSeq = 0;
+
+function configEstado(msg, tipo) {
+    const el = document.getElementById('configArticuloEstado');
+    el.textContent = msg || '';
+    el.className = 'd-block mt-1 small ' + (tipo === 'ok' ? 'text-success' : tipo === 'error' ? 'text-danger' : 'text-muted');
+}
+
+function configLimpiarSeleccion() {
+    configArticuloSel = null;
+    document.getElementById('configArticuloId').value = '';
+}
+
+function configCerrarResultados() {
+    const box = document.getElementById('configArticuloResultados');
+    box.style.display = 'none';
+    document.getElementById('configArticuloInput').setAttribute('aria-expanded', 'false');
+    configIndiceActivo = -1;
+}
+
+function configElegirArticulo(art) {
+    configArticuloSel = art;
+    document.getElementById('configArticuloId').value = art.id;
+    document.getElementById('configArticuloInput').value = art.clave;
+    configEstado(art.clave + ' - ' + art.descripcion, 'ok');
+    configCerrarResultados();
+    const cant = document.getElementById('configCantidad');
+    cant.focus();
+    cant.select();
+}
+
+function configPintarResultados() {
+    const box = document.getElementById('configArticuloResultados');
+    if (!configResultados.length) {
+        box.innerHTML = '<div class="list-group-item text-muted small">Sin coincidencias</div>';
+    } else {
+        box.innerHTML = configResultados.map((a, i) => `
+            <button type="button" class="list-group-item list-group-item-action py-1 ${i === configIndiceActivo ? 'active' : ''}" data-i="${i}">
+                <strong>${escaparHTML(a.clave)}</strong> - ${escaparHTML(a.descripcion)}
+                <small class="${i === configIndiceActivo ? '' : 'text-muted'} ms-1">(${escaparHTML(a.unidad_medida || '')}${a.stock !== undefined ? ' · stock ' + Number(a.stock).toFixed(2) : ''})</small>
+            </button>`).join('');
+        box.querySelectorAll('button[data-i]').forEach(b => {
+            b.addEventListener('mousedown', ev => { ev.preventDefault(); configElegirArticulo(configResultados[+b.dataset.i]); });
+        });
+    }
+    box.style.display = 'block';
+    document.getElementById('configArticuloInput').setAttribute('aria-expanded', 'true');
+}
+
+async function configBuscarArticulos(q) {
+    const seq = ++configBusquedaSeq;
+    const resp = await fetch('/aprovisionamiento_materiales/buscar-articulos/?q=' + encodeURIComponent(q), {headers: {'Accept': 'application/json'}});
+    if (!resp.ok) throw new Error('Error ' + resp.status);
+    const data = await resp.json();
+    if (seq !== configBusquedaSeq) return null;      // llegó una búsqueda más nueva
+    return data.articulos || [];
+}
+
+function configPrepararAutocompletado() {
+    const input = document.getElementById('configArticuloInput');
+    if (!input || input.dataset.listo) return;
+    input.dataset.listo = '1';
+
+    input.addEventListener('input', () => {
+        configLimpiarSeleccion();
+        const q = input.value.trim();
+        clearTimeout(configBusquedaTimer);
+        if (q.length < 2) { configCerrarResultados(); configEstado(q.length ? 'Escribe al menos 2 caracteres' : ''); return; }
+        configEstado('Buscando...');
+        configBusquedaTimer = setTimeout(async () => {
+            try {
+                const res = await configBuscarArticulos(q);
+                if (res === null) return;
+                configResultados = res;
+                configIndiceActivo = res.length ? 0 : -1;
+                configPintarResultados();
+                configEstado(res.length ? res.length + ' resultado(s) - Enter para elegir' : 'No se encontró ese artículo', res.length ? '' : 'error');
+            } catch (e) {
+                configEstado('No se pudo buscar artículos', 'error');
+            }
+        }, 250);
+    });
+
+    input.addEventListener('keydown', ev => {
+        const abierto = document.getElementById('configArticuloResultados').style.display !== 'none';
+        if (ev.key === 'ArrowDown' && configResultados.length) {
+            ev.preventDefault();
+            configIndiceActivo = (configIndiceActivo + 1) % configResultados.length;
+            configPintarResultados();
+        } else if (ev.key === 'ArrowUp' && configResultados.length) {
+            ev.preventDefault();
+            configIndiceActivo = (configIndiceActivo - 1 + configResultados.length) % configResultados.length;
+            configPintarResultados();
+        } else if (ev.key === 'Enter') {
+            ev.preventDefault();
+            if (abierto && configIndiceActivo >= 0) configElegirArticulo(configResultados[configIndiceActivo]);
+            else if (!configArticuloSel) configResolverClaveEscrita().catch(() => {});
+        } else if (ev.key === 'Escape' && abierto) {
+            ev.stopPropagation();
+            configCerrarResultados();
+        }
+    });
+    input.addEventListener('blur', () => setTimeout(configCerrarResultados, 150));
+
+    document.getElementById('configCantidad').addEventListener('keydown', ev => {
+        if (ev.key === 'Enter') { ev.preventDefault(); agregarMaterialConfig(); }
+    });
+}
+
+// Si el usuario escribió una clave completa y no eligió de la lista, la resolvemos por coincidencia exacta.
+async function configResolverClaveEscrita() {
+    const q = document.getElementById('configArticuloInput').value.trim();
+    if (q.length < 1) return null;
+    const res = await configBuscarArticulos(q.length < 2 ? q + ' ' : q);
+    if (!res) return null;
+    const exacta = res.find(a => a.clave.toLowerCase() === q.toLowerCase());
+    if (exacta) { configElegirArticulo(exacta); return exacta; }
+    if (res.length === 1) { configElegirArticulo(res[0]); return res[0]; }
+    return null;
+}
+
+async function agregarMaterialConfig() {
+    const cantidad = document.getElementById('configCantidad').value;
+    const tipo = document.querySelector('input[name="tipoExplosion"]:checked').value;
+
+    let art = configArticuloSel;
+    if (!art) {
+        try { art = await configResolverClaveEscrita(); } catch (e) { art = null; }
+    }
+    if (!art) {
+        showToast('Escribe una clave válida y elígela de la lista', 'error');
+        document.getElementById('configArticuloInput').focus();
+        return;
+    }
+    if (materialesConfig.some(m => String(m.id) === String(art.id) && m.tipo === tipo)) {
+        showToast('El artículo ' + art.clave + ' ya está en el Material ' + tipo, 'warning');
+        return;
+    }
+
+    materialesConfig.push({
+        id: art.id,
+        clave: art.clave,
+        descripcion: art.descripcion,
+        descripcion_microsip: art.descripcion,
+        unidad_medida: art.unidad_medida || 'Kgs',
+        existencia_disponible: art.stock || 0,
+        cantidad: parseCantidadLocal(cantidad, 'Kgs') || 0,
+        tipo: tipo,
+        porcentaje: 0
+    });
+
+    renderConfigMateriales();
+    showToast('Material agregado a la configuración', 'success');
+
+    // Reiniciar campos y volver al buscador para capturar el siguiente
+    configLimpiarSeleccion();
+    const input = document.getElementById('configArticuloInput');
+    input.value = '';
+    configEstado('');
+    document.getElementById('configCantidad').value = 0;
+    input.focus();
+}
+
+function renderConfigMateriales() {
+    const tbody = document.getElementById('configMaterialesBody');
+    
+    if (materialesConfig.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3"><i class="fas fa-inbox me-2"></i>No hay materiales configurados</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = materialesConfig.map((mat, index) => `
+        <tr>
+            <td><strong>${escaparHTML(mat.clave)}</strong></td>
+            <td>${escaparHTML(mat.descripcion)}</td>
+            <td><input type="text" class="form-control form-control-sm" value="" placeholder="Descripción" onchange="actualizarDescripcionConfig(${index}, this.value)"></td>
+            <td><input type="number" class="form-control form-control-sm" value="${mat.porcentaje}" min="0" max="100" onchange="actualizarPorcentajeConfig(${index}, this.value)"></td>
+            <td><input type="text" inputmode="decimal" class="form-control form-control-sm" value="${mat.cantidad}" onchange="actualizarCantidadConfig(${index}, this.value)"></td>
+            <td><button class="btn btn-outline-danger btn-sm" onclick="eliminarMaterialConfig(${index})"><i class="fas fa-trash"></i></button></td>
+        </tr>
+    `).join('');
+}
+
+function actualizarDescripcionConfig(index, valor) {
+    materialesConfig[index].descripcion_manual = valor;
+}
+
+function actualizarPorcentajeConfig(index, valor) {
+    materialesConfig[index].porcentaje = parseCantidadLocal(valor, '%') || 0;
+}
+
+function actualizarCantidadConfig(index, valor) {
+    materialesConfig[index].cantidad = parseCantidadLocal(valor, 'Kgs') || 0;
+}
+
+function eliminarMaterialConfig(index) {
+    materialesConfig.splice(index, 1);
+    renderConfigMateriales();
+    showToast('Material eliminado', 'success');
+}
+
+function guardarConfiguracion() {
+    if (materialesConfig.length === 0) {
+        showToast('No hay materiales para guardar', 'error');
+        return;
+    }
+    
+    // Transfer to main materiales array
+    materiales = materialesConfig.map(m => ({
+        id: m.id,
+        clave: m.clave,
+        descripcion: m.descripcion_manual || m.descripcion,
+        descripcion_microsip: m.descripcion_microsip || m.descripcion,
+        unidad_medida: m.unidad_medida || 'Kgs',
+        existencia_disponible: m.existencia_disponible || 0,
+        material_tipo: 'Material ' + m.tipo,
+        cantidad_requerida: m.cantidad,
+        porcentaje: m.porcentaje,
+        cantidad_aprovisonada: 0,
+        numero_lote: ''
+    }));
+    
+    // Render the main table
+    renderMaterialesTable();
+    
+    // Close modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('configExplosionModal'));
+    modal.hide();
+    
+    showToast('Configuración aplicada correctamente', 'success');
+}
+
+async function analizarAprovisionamientoIA() {
+    if (!aprovisionamientoActual) {
+        showToast('Primero guarda el aprovisionamiento para que la IA pueda analizarlo.', 'warning');
+        return;
+    }
+
+    const modalEl = document.getElementById('modalAnalisisIA');
+    const contenido = document.getElementById('contenidoAnalisisIA');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    contenido.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border" role="status"></div>
+            <p class="mt-3 mb-0">Analizando materiales, stock, formulación y trazabilidad...</p>
+        </div>`;
+    modal.show();
+
+    try {
+        const response = await fetch('/asistente/analisis-aprovisionamiento/' + aprovisionamientoActual + '/');
+        const data = await response.json();
+
+        if (!data.ok) {
+            contenido.innerHTML = '<div class="alert alert-danger">' + escaparHTML(data.titulo || 'No se pudo analizar.') + '</div>';
+            return;
+        }
+
+        const riesgoClass = data.nivel_riesgo === 'CRÍTICO' ? 'danger'
+            : data.nivel_riesgo === 'ALTO' ? 'warning'
+            : data.nivel_riesgo === 'MEDIO' ? 'info' : 'success';
+
+        const hallazgos = (data.hallazgos || []).map(x => '<li>' + escaparHTML(x) + '</li>').join('');
+        const recomendaciones = (data.recomendaciones || []).map(x => '<li>' + escaparHTML(x) + '</li>').join('');
+        const materiales = (data.materiales || []).map(m => `
+            <tr>
+                <td><strong>${escaparHTML(m.clave)}</strong><br><small>${escaparHTML(m.descripcion)}</small></td>
+                <td>${Number(m.requerido || 0).toFixed(3)}</td>
+                <td>${Number(m.surtido || 0).toFixed(3)}</td>
+                <td>${Number(m.stock || 0).toFixed(3)}</td>
+                <td><span class="badge bg-${m.estado === 'OK' ? 'success' : m.estado === 'SIN STOCK' ? 'danger' : 'warning'}">${escaparHTML(m.estado)}</span></td>
+            </tr>`).join('');
+
+        contenido.innerHTML = `
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="badge bg-${riesgoClass} fs-6">Riesgo: ${escaparHTML(data.nivel_riesgo)}</span>
+                <span class="badge bg-dark fs-6">Calidad de datos: ${data.calidad_datos}%</span>
+                ${data.pedido ? '<span class="badge bg-light text-dark fs-6">Pedido: ' + escaparHTML(data.pedido) + '</span>' : ''}
+                ${data.lote ? '<span class="badge bg-light text-dark fs-6">Lote: ' + escaparHTML(data.lote) + '</span>' : ''}
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-md-4"><div class="card h-100"><div class="card-body"><small class="text-muted">Producto</small><div class="fw-bold">${escaparHTML(data.producto || '—')}</div><small>${escaparHTML(data.producto_descripcion || '')}</small></div></div></div>
+                <div class="col-md-4"><div class="card h-100"><div class="card-body"><small class="text-muted">Kg teóricos</small><div class="fs-4 fw-bold">${Number(data.kg_teoricos || 0).toFixed(3)}</div></div></div></div>
+                <div class="col-md-4"><div class="card h-100"><div class="card-body"><small class="text-muted">Kg registrados</small><div class="fs-4 fw-bold">${Number(data.kg_registrados || 0).toFixed(3)}</div></div></div></div>
+            </div>
+
+            <h6 class="fw-bold mt-3"><i class="fas fa-triangle-exclamation me-2"></i>Hallazgos</h6>
+            <ul>${hallazgos || '<li>Sin hallazgos.</li>'}</ul>
+
+            <h6 class="fw-bold mt-3"><i class="fas fa-list-check me-2"></i>Acciones recomendadas</h6>
+            <ul>${recomendaciones || '<li>Sin acciones adicionales.</li>'}</ul>
+
+            <h6 class="fw-bold mt-3"><i class="fas fa-boxes-stacked me-2"></i>Balance de materiales</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Material</th><th>Requerido</th><th>Surtido</th><th>Stock</th><th>Estado</th></tr></thead>
+                    <tbody>${materiales || '<tr><td colspan="5" class="text-center text-muted">No hay materiales registrados.</td></tr>'}</tbody>
+                </table>
+            </div>`;
+    } catch (error) {
+        console.error(error);
+        contenido.innerHTML = '<div class="alert alert-danger">No se pudo conectar con el analista experto.</div>';
+    }
+}
+
+function escaparHTML(valor) {
+    return String(valor ?? '').replace(/[&<>"']/g, function(c) {
+        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];
+    });
+}
+
+</script>
+{% endblock %}
+

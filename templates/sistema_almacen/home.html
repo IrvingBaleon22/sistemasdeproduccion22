@@ -1,0 +1,216 @@
+{% extends "sistema_almacen/base.html" %}
+{% block title %}Dashboard - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block page_title %}<i class="fas fa-grip-lines me-2"></i>Dashboard{% endblock %}
+{% block page_actions %}<span class="badge bg-primary fs-6 py-2 px-3"><i class="fas fa-user me-1"></i>{{ user.username }}</span>{% endblock %}
+{% block content %}
+<div class="container-fluid px-0">
+  <div class="row mb-4 fade-in"><div class="col-12"><div class="card border-0" style="background:linear-gradient(135deg,#1e3a8a,#1e40af 50%,#3b82f6);overflow:hidden"><div class="card-body py-4"><div class="row align-items-center"><div class="col-md-8"><h2 class="text-white mb-2 fw-bold"><i class="fas fa-industry me-2"></i>Bienvenido, {{ user.username }}</h2><p class="text-white-50 mb-0 fs-5">Control integrado de producción, materiales, máquinas e incidencias.</p></div><div class="col-md-4 text-md-end"><div class="d-flex gap-4 justify-content-md-end justify-content-start mt-3 mt-md-0"><div class="text-center"><div class="h2 text-white mb-0 fw-bold" id="currentTime">--:--</div><small class="text-white-50">HORA ACTUAL</small></div><div class="vr bg-white opacity-25"></div><div class="text-center"><div class="h4 text-white mb-0" id="currentDate">--/--/----</div><small class="text-white-50">FECHA</small></div></div></div></div></div></div></div></div>
+
+  <div class="row mb-4 g-3">
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-icon primary"><i class="fas fa-clipboard-list"></i></div><div class="stat-content"><h3>{{ pedidos_total }}</h3><p>Pedidos / ODF</p></div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-icon success"><i class="fas fa-industry"></i></div><div class="stat-content"><h3>{{ maquinas_activas_count }}</h3><p>Máquinas activas</p></div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-icon warning"><i class="fas fa-triangle-exclamation"></i></div><div class="stat-content"><h3>{{ paros_abiertos }}</h3><p>Paros abiertos</p></div></div></div>
+    <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-icon info"><i class="fas fa-chart-line"></i></div><div class="stat-content"><h3>{{ cumplimiento }}%</h3><p>Cumplimiento producción</p></div></div></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted">Producción del mes</small><div class="h4 mb-0">{{ produccion_mes }}</div><small>{{ registros_produccion_mes }} registros por turno</small></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted">Aprovisionamiento pendiente</small><div class="h4 mb-0">{{ aprovisionamientos_pendientes }}</div><small>Requiere seguimiento</small></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted">Paros del mes</small><div class="h4 mb-0">{{ horas_paro_mes }} h</div><small>{{ paros_mes }} registros</small></div></div></div>
+    <div class="col-6 col-lg-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><small class="text-muted">Scrap del mes</small><div class="h4 mb-0">{{ scrap_mes_kg }} kg</div><small>Relacionado a ODF cuando existe</small></div></div></div>
+  </div>
+
+  <section class="mb-4" aria-labelledby="mbTitle">
+    <div class="mb-board" id="machineBoard">
+      <div class="mb-head">
+        <div>
+          <h5 id="mbTitle"><i class="fas fa-industry me-2"></i>Estado operativo de máquinas</h5>
+          <p>La información se cruza con programación vigente, producción por turno y paros abiertos. Desde cada tarjeta puedes editar la programación o gestionar la causa de inactividad.</p>
+        </div>
+        <div class="mb-counters">
+          <span class="mb-pill mb-pill--ok"><i class="fas fa-circle-play"></i>{{ maquinas_activas_count }} activas</span>
+          <span class="mb-pill mb-pill--bad"><i class="fas fa-circle-stop"></i>{{ maquinas_inactivas_count }} inactivas</span>
+        </div>
+      </div>
+
+      <div class="mb-toolbar">
+        <label class="mb-search mb-0">
+          <i class="fas fa-magnifying-glass"></i>
+          <input type="search" id="mbSearch" placeholder="Buscar máquina, pedido, ODF o producto…" autocomplete="off" aria-label="Buscar máquina">
+        </label>
+        <div class="mb-filters" role="group" aria-label="Filtrar por estado">
+          <button type="button" class="mb-chip is-active" data-filter="all">Todas<small>{{ maquinas_activas_count|add:maquinas_inactivas_count }}</small></button>
+          <button type="button" class="mb-chip" data-filter="on">Activas<small>{{ maquinas_activas_count }}</small></button>
+          <button type="button" class="mb-chip" data-filter="off">Inactivas<small>{{ maquinas_inactivas_count }}</small></button>
+        </div>
+      </div>
+
+      <div class="mb-body">
+        <div data-group="on">
+          <h6 class="mb-section-title mb-section-title--ok"><i class="fas fa-circle-play"></i>Máquinas activas<small>Producción real o estado En Proceso</small><span class="mb-count" data-count-for="on"></span></h6>
+          {% if maquinas_activas %}
+          <div class="mb-grid">
+            {% for item in maquinas_activas %}
+            <article class="mtile mtile--on" data-status="on" data-search="{{ item.maquina.nombre }} {{ item.maquina.tipo }} {{ item.pedido.pedido }} {{ item.odf }} {{ item.producto }} {{ item.aprovisionado_por.usuario }} {{ item.operador_actual.nombre }}">
+              <header class="mtile-top">
+                <div><h4 class="mtile-name">{{ item.maquina.nombre }}</h4><span class="mtile-type">{{ item.maquina.tipo }}</span></div>
+                <span class="mstate mstate--on">En producción</span>
+              </header>
+              <dl class="mtile-meta">
+                <div><dt>Pedido</dt><dd>{{ item.pedido.pedido|default:"-" }}</dd></div>
+                <div><dt>ODF</dt><dd>{{ item.odf|default:"-" }}</dd></div>
+                <div class="is-wide"><dt>Operador en máquina</dt><dd{% if not item.operador_actual %} class="is-empty"{% endif %}>{% if item.operador_actual %}{{ item.operador_actual.nombre }} <small class="text-muted">· {{ item.operador_actual.turno }}{% if item.operador_actual.fecha %} · {{ item.operador_actual.fecha|date:"d/m/Y" }}{% endif %}{% if item.operador_actual.hora_inicio %} {{ item.operador_actual.hora_inicio|time:"H:i" }}{% endif %}</small>{% else %}Sin operador asignado — asígnalo en Editar programación{% endif %}</dd></div>
+                <div class="is-wide"><dt>Aprovisionó</dt><dd{% if not item.aprovisionado_por %} class="is-empty"{% endif %}>{% if item.aprovisionado_por %}{{ item.aprovisionado_por.usuario }} <small class="text-muted">· {{ item.aprovisionado_por.estado }} · {{ item.aprovisionado_por.fecha|date:"d/m/Y H:i" }}</small>{% else %}Sin aprovisionamiento registrado{% endif %}</dd></div>
+                <div class="is-wide"><dt>Producto</dt><dd>{{ item.producto|default:"Sin producto"|truncatechars:80 }}</dd></div>
+              </dl>
+              <div>
+                <div class="mtile-progress" role="progressbar" aria-valuenow="{{ item.avance }}" aria-valuemin="0" aria-valuemax="100"><span style="width:{{ item.avance }}%"></span></div>
+                <div class="mtile-progress-label"><span>{{ item.avance }}% de avance</span><span>{{ item.cantidad_producida }} / {{ item.cantidad_ordenada }}</span></div>
+              </div>
+              {% if item.programacion %}
+              <div class="mtile-actions mt-3">
+                <a href="{% url 'programa_produccion:editar' item.programacion.id %}" class="btn btn-sm btn-outline-primary">
+                  <i class="fas fa-pen-to-square me-1"></i>Editar programación
+                </a>
+                <a href="{% url 'programa_produccion:captura' item.programacion.id %}" class="btn btn-sm btn-primary">
+                  <i class="fas fa-industry me-1"></i>Ver / capturar producción
+                </a>
+              </div>
+              {% endif %}
+            </article>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="mb-empty"><i class="fas fa-circle-pause"></i>No hay máquinas con producción activa.</div>
+          {% endif %}
+        </div>
+
+        <div data-group="off">
+          <h6 class="mb-section-title mb-section-title--bad"><i class="fas fa-circle-stop"></i>Máquinas inactivas<small>Paro abierto o sin producción activa</small><span class="mb-count" data-count-for="off"></span></h6>
+          {% if maquinas_inactivas %}
+          <div class="mb-grid">
+            {% for item in maquinas_inactivas %}
+            <article class="mtile {% if item.estado == 'PARADA' %}mtile--warn{% else %}mtile--idle{% endif %}{% if not item.pedido and item.odt == '-' and not item.producto or not item.pedido and item.odt == '-' and item.producto == '-' %} mtile--bare{% endif %}" data-status="off" data-search="{{ item.maquina.nombre }} {{ item.maquina.tipo }} {{ item.motivo }} {{ item.pedido.pedido }} {{ item.producto }} {{ item.justificacion }}">
+              <header class="mtile-top">
+                <div><h4 class="mtile-name">{{ item.maquina.nombre }}</h4><span class="mtile-type">{{ item.maquina.tipo }}</span></div>
+                <span class="mstate {% if item.estado == 'PARADA' %}mstate--warn{% else %}mstate--idle{% endif %}">{{ item.motivo }}</span>
+              </header>
+              <dl class="mtile-meta">
+                <div><dt>Pedido / ODF</dt><dd{% if not item.pedido %} class="is-empty"{% endif %}>{% if item.pedido %}{{ item.pedido.pedido }}{% else %}Sin pedido{% endif %}</dd></div>
+                <div><dt>ODT</dt><dd{% if item.odt == '-' or not item.odt %} class="is-empty"{% endif %}>{{ item.odt|default:"-" }}</dd></div>
+                <div class="is-wide"><dt>Producto</dt><dd{% if not item.producto or item.producto == '-' %} class="is-empty"{% endif %}>{{ item.producto|default:"-"|truncatechars:80 }}</dd></div>
+              </dl>
+              {% if item.aprovisionado_por %}<p class="mtile-note"><i class="fas fa-user-gear"></i><span><strong>Aprovisionó la ODF:</strong> {{ item.aprovisionado_por.usuario }} · {{ item.aprovisionado_por.estado }} · {{ item.aprovisionado_por.fecha|date:"d/m/Y H:i" }}</span></p>{% endif %}
+              {% if item.estado == 'PARADA' and item.desde %}<p class="mtile-note"><i class="fas fa-clock"></i><span><strong>Tiempo parada:</strong> <span class="machine-elapsed" data-start="{{ item.desde|date:'c' }}">Calculando…</span></span></p>{% endif %}
+              {% if item.motivo_paro %}<p class="mtile-note"><i class="fas fa-triangle-exclamation"></i><span><strong>Último motivo registrado:</strong> {{ item.motivo_paro|truncatechars:100 }}</span></p>{% endif %}
+              <p class="mtile-note {% if not item.justificacion or 'Pendiente:' in item.justificacion %}text-danger{% endif %}"><i class="fas fa-comment-dots"></i><span><strong>Justificación del paro:</strong> {{ item.justificacion|default:"Pendiente: registra por qué está inactiva esta máquina."|truncatechars:220 }}</span></p>
+              {% if item.ultimo_paro and item.ultimo_paro.hasta %}<p class="mtile-note"><i class="fas fa-history"></i><span><strong>Último paro:</strong> {{ item.ultimo_paro.desde|date:"d/m/Y H:i" }} – {{ item.ultimo_paro.hasta|date:"d/m/Y H:i" }}</span></p>{% endif %}
+              <div class="mtile-actions mt-3">
+                {% if item.paro %}
+                <form method="post" action="{% url 'paros_maquinaria:activar_maquina' item.paro.id %}" class="d-inline" onsubmit="return confirm('¿Deseas cerrar este paro y liberar la máquina?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-success">
+                    <i class="fas fa-power-off me-1"></i>Activar máquina
+                  </button>
+                </form>
+                <a href="{% url 'paros_maquinaria:index' %}" class="btn btn-sm btn-outline-warning">
+                  <i class="fas fa-triangle-exclamation me-1"></i>Ver paro
+                </a>
+                {% else %}
+                <a href="{% url 'paros_maquinaria:index' %}?maquina={{ item.maquina.id }}#paroForm" class="btn btn-sm btn-warning text-white">
+                  <i class="fas fa-clipboard-check me-1"></i>Justificar inactividad
+                </a>
+                <a href="{% url 'maquinas:index' %}" class="btn btn-sm btn-outline-secondary">
+                  <i class="fas fa-gear me-1"></i>Editar máquina
+                </a>
+                <a href="{% url 'programa_produccion:index' %}" class="btn btn-sm btn-outline-primary">
+                  <i class="fas fa-calendar-plus me-1"></i>Programar producción
+                </a>
+                {% endif %}
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="mb-empty"><i class="fas fa-circle-check"></i>No hay máquinas inactivas.</div>
+          {% endif %}
+        </div>
+
+        <div class="mb-empty" id="mbNoResults" hidden><i class="fas fa-magnifying-glass"></i>Ninguna máquina coincide con tu búsqueda.</div>
+      </div>
+
+      <div class="mb-foot">
+        <a href="{% url 'paros_maquinaria:index' %}" class="btn btn-sm btn-warning text-white"><i class="fas fa-triangle-exclamation me-1"></i>Paros</a>
+        <a href="{% url 'programa_produccion:index' %}" class="btn btn-sm btn-primary"><i class="fas fa-calendar-days me-1"></i>Producción</a>
+        <a href="{% url 'reportes_index' %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-chart-column me-1"></i>Centro de reportes</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="row g-3 mb-4"><div class="col-12"><div class="card border-0 shadow-sm"><div class="card-header d-flex justify-content-between align-items-center"><div><h5 class="mb-1"><i class="fas fa-diagram-project me-2"></i>Trazabilidad integral</h5><small class="text-muted">La Dirección General puede seguir el ODF desde el pedido hasta producción e incidencias.</small></div><a href="{% url 'reportes_index' %}" class="btn btn-sm btn-outline-primary">Ver reportes</a></div><div class="card-body"><div class="row g-3">
+    <div class="col-6 col-lg-3"><div class="p-3 bg-light rounded"><strong>{{ trazabilidad.odfs_con_aprovisionamiento }}</strong><br><small>ODF con aprovisionamiento</small></div></div>
+    <div class="col-6 col-lg-3"><div class="p-3 bg-light rounded"><strong>{{ trazabilidad.odfs_con_programacion }}</strong><br><small>ODF programadas</small></div></div>
+    <div class="col-6 col-lg-3"><div class="p-3 bg-light rounded"><strong>{{ trazabilidad.odfs_con_produccion }}</strong><br><small>ODF con producción</small></div></div>
+    <div class="col-6 col-lg-3"><div class="p-3 bg-light rounded"><strong>{{ trazabilidad.odfs_con_scrap }}</strong><br><small>ODF con scrap</small></div></div>
+  </div></div></div></div>
+
+  <div class="row g-3">
+
+    <div class="col-6 col-lg-3"><a href="{% url 'pedidos_produccion:index' %}" class="text-decoration-none"><div class="dashboard-card"><div class="dashboard-icon"><i class="fas fa-clipboard-list"></i></div><h5>Pedidos</h5><p class="small">ODF / Muestras</p></div></a></div>
+    <div class="col-6 col-lg-3"><a href="{% url 'programa_produccion:index' %}" class="text-decoration-none"><div class="dashboard-card"><div class="dashboard-icon"><i class="fas fa-calendar-days"></i></div><h5>Producción</h5><p class="small">Programa y turnos</p></div></a></div>
+    <div class="col-6 col-lg-3"><a href="{% url 'aprovisionamiento_materiales:index' %}" class="text-decoration-none"><div class="dashboard-card"><div class="dashboard-icon"><i class="fas fa-boxes-stacked"></i></div><h5>Aprovisionamiento</h5><p class="small">Materiales y PEPS</p></div></a></div>
+    <div class="col-6 col-lg-3"><a href="{% url 'reportes_index' %}" class="text-decoration-none"><div class="dashboard-card"><div class="dashboard-icon"><i class="fas fa-chart-column"></i></div><h5>Reportes</h5><p class="small">Dirección General</p></div></a></div>
+  </div>
+</div>
+<style>.dashboard-card{min-height:140px}.dashboard-card .small{font-size:.75rem}</style>
+{% endblock %}
+{% block extra_js %}<script>
+function updateDateTime(){const n=new Date();document.getElementById('currentTime').textContent=[n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');document.getElementById('currentDate').textContent=[n.getDate(),n.getMonth()+1,n.getFullYear()].map((x,i)=>i<2?String(x).padStart(2,'0'):x).join('/')} updateDateTime();setInterval(updateDateTime,1000);
+
+(function(){
+  var board=document.getElementById('machineBoard'); if(!board) return;
+  var input=document.getElementById('mbSearch'), chips=board.querySelectorAll('.mb-chip'),
+      tiles=board.querySelectorAll('.mtile'), groups=board.querySelectorAll('[data-group]'),
+      none=document.getElementById('mbNoResults'), mode='all';
+  function norm(t){return (t||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+  function apply(){
+    var q=norm(input.value.trim()), visible=0, per={on:0,off:0};
+    tiles.forEach(function(t){
+      var ok=(mode==='all'||t.dataset.status===mode)&&(!q||norm(t.dataset.search).indexOf(q)>-1);
+      t.hidden=!ok; if(ok){visible++; per[t.dataset.status]++;}
+    });
+    groups.forEach(function(g){
+      var k=g.dataset.group, show=(mode==='all'||mode===k);
+      g.hidden=!show || (q && per[k]===0);
+      var c=g.querySelector('[data-count-for]'); if(c) c.textContent=(q||mode!=='all')?per[k]+' mostradas':'';
+    });
+    none.hidden=!(q && visible===0);
+  }
+  chips.forEach(function(c){c.addEventListener('click',function(){
+    chips.forEach(function(x){x.classList.remove('is-active');}); c.classList.add('is-active');
+    mode=c.dataset.filter; apply();
+  });});
+  input.addEventListener('input',apply);
+})();
+(function(){
+  function tickMachineElapsed(){
+    document.querySelectorAll('.machine-elapsed[data-start]').forEach(function(el){
+      var start=Date.parse(el.dataset.start); if(!Number.isFinite(start)) return;
+      var sec=Math.max(0,Math.floor((Date.now()-start)/1000));
+      var days=Math.floor(sec/86400); sec%=86400; var h=Math.floor(sec/3600); sec%=3600; var m=Math.floor(sec/60); sec%=60;
+      el.textContent=(days?days+' d ':'')+[h,m,sec].map(function(v){return String(v).padStart(2,'0')}).join(':');
+    });
+  }
+  tickMachineElapsed(); setInterval(tickMachineElapsed,1000);
+  // Refresca datos del servidor periódicamente para que nuevas justificaciones,
+  // cierres de paro y cambios de estado se reflejen sin recarga manual.
+  setInterval(function(){
+    if (document.visibilityState !== 'visible') return;
+    if (document.querySelector('input:focus, textarea:focus, select:focus')) return;
+    window.location.reload();
+  }, 30000);
+  // Actualiza los estados de máquina cada 30 s; el temporizador avanza cada segundo.
+  setTimeout(function(){ window.location.reload(); },30000);
+})();
+</script>{% endblock %}

@@ -1,0 +1,208 @@
+
+<style>
+  .dd-kpi { border:0; border-radius:12px; box-shadow:0 2px 8px rgba(0,16,102,.08); height:100%; }
+  .dd-kpi .lab { font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:#64748b; font-weight:700; }
+  .dd-kpi .val { font-size:1.65rem; font-weight:800; color:#001066; line-height:1.1; }
+  .dd-kpi .sub { font-size:.75rem; color:#64748b; }
+  .dd-card { border:0; border-radius:12px; box-shadow:0 2px 8px rgba(0,16,102,.08); }
+  .dd-card .card-header { background:#fff; border-bottom:2px solid #001066; font-weight:700; color:#001066; font-size:.9rem; }
+  .dd-chart { position:relative; height:260px; }
+  .dd-sem { display:inline-block; width:12px; height:12px; border-radius:50%; }
+  .sem-rojo { background:#dc3545; } .sem-amarillo { background:#ffc107; } .sem-verde { background:#198754; } .sem-ok { background:#0d6efd; }
+  .dd-table { font-size:.8rem; } .dd-table thead th { background:#001066; color:#fff; white-space:nowrap; font-weight:600; }
+  .dd-scroll { max-height:380px; overflow:auto; }
+  .oee-bar { height:10px; border-radius:6px; background:#e5e9f5; overflow:hidden; }
+  .oee-bar > div { height:100%; border-radius:6px; }
+  .dd-lectura li { margin-bottom:.35rem; }
+  .dd-pill { font-size:.72rem; padding:.15rem .5rem; border-radius:20px; font-weight:700; }
+  .periodo-btn.active { background:#001066; color:#fff; border-color:#001066; }
+  @media print {
+    .no-print, .sidebar, nav, header { display:none !important; }
+    .dd-card, .dd-kpi { box-shadow:none; border:1px solid #ccc; break-inside:avoid; }
+    .dd-scroll { max-height:none; overflow:visible; }
+  }
+</style>
+
+<div class="card dd-card mb-3 no-print"><div class="card-body py-2">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <div class="btn-group btn-group-sm" id="presets">
+      <button type="button" class="btn btn-outline-secondary periodo-btn" data-p="mes">Mes actual</button>
+      <button type="button" class="btn btn-outline-secondary periodo-btn" data-p="mes_ant">Mes anterior</button>
+      <button type="button" class="btn btn-outline-secondary periodo-btn" data-p="30d">30 días</button>
+      <button type="button" class="btn btn-outline-secondary periodo-btn" data-p="90d">90 días</button>
+      <button type="button" class="btn btn-outline-secondary periodo-btn" data-p="anio">Año</button>
+      <button type="button" class="btn btn-outline-secondary periodo-btn" data-p="todo">Todo</button>
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <input type="date" id="fDesde" class="form-control form-control-sm" value="{{ desde }}">
+      <span class="text-muted">a</span>
+      <input type="date" id="fHasta" class="form-control form-control-sm" value="{{ hasta }}">
+      <button class="btn btn-sm btn-primary" id="btnAplicar"><i class="fas fa-filter me-1"></i>Aplicar</button>
+    </div>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="swAuto"><label class="form-check-label small" for="swAuto">Auto-actualizar (5 min)</label></div>
+      <a class="btn btn-sm btn-success" id="btnExcel" href="#"><i class="fas fa-file-excel me-1"></i>Excel consolidado</a>
+      <button class="btn btn-sm btn-outline-dark" onclick="window.print()"><i class="fas fa-print me-1"></i>Imprimir / PDF</button>
+    </div>
+  </div>
+  <div class="small text-muted mt-1" id="lblGenerado"></div>
+</div></div>
+
+<div id="loading" class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm me-2"></div>Calculando indicadores…</div>
+<div id="error" class="alert alert-danger d-none"></div>
+
+<div id="dash" class="d-none">
+  <div class="row g-3 mb-3">
+    <div class="col-lg-7"><div class="card dd-card h-100"><div class="card-header"><i class="fas fa-lightbulb me-1"></i>Lectura ejecutiva</div>
+      <div class="card-body"><ul class="dd-lectura mb-0 ps-3" id="lectura"></ul></div></div></div>
+    <div class="col-lg-5"><div class="card dd-card h-100"><div class="card-header"><i class="fas fa-bell me-1"></i>Alertas</div>
+      <div class="card-body" id="alertas"></div></div></div>
+  </div>
+
+  <div class="row g-3 mb-3" id="kpis"></div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-4"><div class="card dd-card h-100"><div class="card-header">OEE estimado</div><div class="card-body" id="oeeBox"></div></div></div>
+    <div class="col-lg-8"><div class="card dd-card h-100"><div class="card-header">Producción vs paros vs scrap en el tiempo</div><div class="card-body"><div class="dd-chart"><canvas id="chTend"></canvas></div></div></div></div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6"><div class="card dd-card"><div class="card-header">Piezas, horas de paro y scrap por máquina</div><div class="card-body"><div class="dd-chart"><canvas id="chMaq"></canvas></div></div></div></div>
+    <div class="col-lg-6"><div class="card dd-card"><div class="card-header">Pareto de paros por motivo (horas)</div><div class="card-body"><div class="dd-chart"><canvas id="chParoMotivo"></canvas></div></div></div></div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-6 col-xl-3"><div class="card dd-card"><div class="card-header">Embudo de ODF</div><div class="card-body"><div class="dd-chart"><canvas id="chPipe"></canvas></div></div></div></div>
+    <div class="col-md-6 col-xl-3"><div class="card dd-card"><div class="card-header">Paros por categoría</div><div class="card-body"><div class="dd-chart"><canvas id="chParoCat"></canvas></div></div></div></div>
+    <div class="col-md-6 col-xl-3"><div class="card dd-card"><div class="card-header">Scrap por categoría (kg)</div><div class="card-body"><div class="dd-chart"><canvas id="chScrap"></canvas></div></div></div></div>
+    <div class="col-md-6 col-xl-3"><div class="card dd-card"><div class="card-header">Producción por turno</div><div class="card-body"><div class="dd-chart"><canvas id="chTurno"></canvas></div></div></div></div>
+  </div>
+
+  <div class="card dd-card mb-3"><div class="card-header"><i class="fas fa-industry me-1"></i>Scorecard por máquina <span class="text-muted fw-normal small">(producción + paros + scrap + OEE)</span></div>
+    <div class="card-body p-0 dd-scroll"><table class="table table-sm table-hover mb-0 dd-table"><thead><tr>
+      <th>Máquina</th><th class="text-end">Piezas</th><th class="text-end">Hrs trab.</th><th class="text-end">Hrs paro</th><th class="text-end">Scrap kg</th><th class="text-end">Scrap %</th>
+      <th class="text-end">Disp. %</th><th class="text-end">Rend. %</th><th class="text-end">Calidad %</th><th class="text-end">OEE %</th></tr></thead><tbody id="tbMaq"></tbody></table></div></div>
+
+  <div class="card dd-card mb-3"><div class="card-header"><i class="fas fa-diagram-project me-1"></i>Trazabilidad por ODF <span class="text-muted fw-normal small">(avance, paros y scrap acumulados de cada ODF)</span></div>
+    <div class="card-body p-0 dd-scroll"><table class="table table-sm table-hover mb-0 dd-table"><thead><tr>
+      <th></th><th>ODF</th><th>Cliente</th><th>Producto</th><th>Máquina</th><th class="text-end">Ordenada</th><th class="text-end">Producida</th><th class="text-end">Saldo</th>
+      <th style="min-width:130px">Avance</th><th>Requerida</th><th class="text-end">Días</th><th class="text-end">Paro h</th><th class="text-end">Scrap kg</th></tr></thead><tbody id="tbOdf"></tbody></table></div></div>
+
+  <div class="small text-muted mb-4">
+    <strong>Definiciones:</strong> Disponibilidad = hrs trabajadas ÷ (hrs trabajadas + hrs de paro) · Rendimiento = piezas reales ÷ piezas teóricas según ciclo y cavidades de la programación (tope 100 %) ·
+    Calidad = kg buenos ÷ (kg buenos + kg de scrap) · OEE estimado = Disponibilidad × Rendimiento × Calidad · Semáforo ODF: rojo = vencida, amarillo = vence en ≤ 3 días, verde = en tiempo, azul = completada.
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+const URL_DATA = "{% url 'dashboard_direccion_data' %}", URL_XLS = "{% url 'dashboard_direccion_excel' %}";
+let PERIODO = "{{ periodo }}", charts = {}, timer = null;
+const $ = id => document.getElementById(id);
+const nf = (n, d = 0) => n == null ? '—' : Number(n).toLocaleString('es-MX', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pc = n => n == null ? '—' : nf(n, 1) + '%';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C = {azul:'#001066', celeste:'#3b82f6', verde:'#198754', rojo:'#dc3545', ambar:'#f59e0b', gris:'#94a3b8', morado:'#7c3aed'};
+const PAL = [C.azul, C.celeste, C.ambar, C.rojo, C.verde, C.morado, C.gris, '#0891b2'];
+
+function qs() {
+  const p = new URLSearchParams();
+  if (PERIODO !== 'custom') p.set('periodo', PERIODO);
+  else { p.set('desde', $('fDesde').value); p.set('hasta', $('fHasta').value); }
+  return p.toString();
+}
+function marcarPreset() { document.querySelectorAll('.periodo-btn').forEach(b => b.classList.toggle('active', b.dataset.p === PERIODO)); }
+
+function chart(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  cfg.options = Object.assign({responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}}}, cfg.options || {});
+  charts[id] = new Chart($(id), cfg);
+}
+
+function kpi(label, valor, sub, color) {
+  return `<div class="col-6 col-md-4 col-xl-3"><div class="card dd-kpi"><div class="card-body py-3"><div class="lab">${label}</div><div class="val" style="${color ? 'color:' + color : ''}">${valor}</div><div class="sub">${sub || ''}</div></div></div></div>`;
+}
+function colorSemaforo(v, bueno, regular) { return v == null ? '' : v >= bueno ? C.verde : v >= regular ? C.ambar : C.rojo; }
+
+function pintar(d) {
+  const k = d.kpis;
+  $('lblGenerado').textContent = `Periodo: ${d.periodo.desde} a ${d.periodo.hasta} (${d.periodo.dias} días) · Generado: ${d.generado}`;
+  $('lectura').innerHTML = d.lectura.map(t => `<li>${esc(t)}</li>`).join('');
+  $('alertas').innerHTML = d.alertas.length ? d.alertas.map(a =>
+    `<div class="alert alert-${a.nivel} py-1 px-2 mb-1 small"><i class="fas fa-${a.nivel === 'danger' ? 'circle-exclamation' : a.nivel === 'warning' ? 'triangle-exclamation' : 'circle-info'} me-1"></i>${esc(a.texto)}</div>`).join('')
+    : '<div class="text-success"><i class="fas fa-circle-check me-1"></i>Sin alertas activas.</div>';
+
+  $('kpis').innerHTML =
+    kpi('Piezas producidas', nf(k.piezas), `${nf(k.horas, 1)} h trabajadas`) +
+    kpi('Cumplimiento programa', pc(k.cumplimiento), `${nf(k.producida)} de ${nf(k.ordenada)} pzs`, colorSemaforo(k.cumplimiento, 90, 70)) +
+    kpi('OEE estimado', pc(k.oee), 'Disp × Rend × Calidad', colorSemaforo(k.oee, 75, 55)) +
+    kpi('Horas de paro', nf(k.paro_h, 1) + ' h', 'En el periodo', k.paro_h > 0 ? C.ambar : '') +
+    kpi('Scrap', nf(k.scrap_kg, 1) + ' kg', `${pc(k.scrap_pct)} del material procesado`, k.scrap_pct > 3 ? C.rojo : '') +
+    kpi('ODF vencidas', nf(k.odf_vencidas), `${nf(k.odf_riesgo)} en riesgo (≤3 días)`, k.odf_vencidas ? C.rojo : C.verde) +
+    kpi('Aprovisionamientos pend.', nf(k.aprov_pendientes), 'Por completar') +
+    kpi('Inventario en lotes (Kgs)', nf(k.inventario_kg, 1) + ' kg', `${nf(k.stock_critico)} artículos críticos · ${nf(k.lotes_por_caducar)} lotes por caducar`);
+
+  const barra = (t, v, cl) => `<div class="mb-2"><div class="d-flex justify-content-between small"><span>${t}</span><strong>${pc(v)}</strong></div><div class="oee-bar"><div style="width:${Math.min(v || 0, 100)}%;background:${cl}"></div></div></div>`;
+  $('oeeBox').innerHTML = `<div class="text-center mb-3"><div style="font-size:2.6rem;font-weight:800;color:${colorSemaforo(k.oee, 75, 55) || C.azul}">${pc(k.oee)}</div><div class="small text-muted">OEE estimado global</div></div>` +
+    barra('Disponibilidad', k.disponibilidad, C.celeste) + barra('Rendimiento', k.rendimiento, C.ambar) + barra('Calidad', k.calidad, C.verde);
+
+  const t = d.tendencia;
+  chart('chTend', {type:'bar', data:{labels:t.labels, datasets:[
+    {type:'bar', label:'Piezas', data:t.piezas, backgroundColor:C.celeste, yAxisID:'y', order:3},
+    {type:'line', label:'Horas de paro', data:t.paro_h, borderColor:C.ambar, backgroundColor:C.ambar, yAxisID:'y1', tension:.3, order:1},
+    {type:'line', label:'Scrap (kg)', data:t.scrap_kg, borderColor:C.rojo, backgroundColor:C.rojo, yAxisID:'y1', tension:.3, order:2}]},
+    options:{scales:{y:{beginAtZero:true, title:{display:true, text:'Piezas'}}, y1:{beginAtZero:true, position:'right', grid:{drawOnChartArea:false}, title:{display:true, text:'Horas / kg'}}}}});
+
+  const m = d.maquinas;
+  chart('chMaq', {type:'bar', data:{labels:m.map(x => x.maquina), datasets:[
+    {label:'Piezas', data:m.map(x => x.piezas), backgroundColor:C.azul, yAxisID:'y'},
+    {label:'Paro (h)', data:m.map(x => x.paro_h), backgroundColor:C.ambar, yAxisID:'y1'},
+    {label:'Scrap (kg)', data:m.map(x => x.scrap_kg), backgroundColor:C.rojo, yAxisID:'y1'}]},
+    options:{scales:{y:{beginAtZero:true, title:{display:true, text:'Piezas'}}, y1:{beginAtZero:true, position:'right', grid:{drawOnChartArea:false}, title:{display:true, text:'Horas / kg'}}}}});
+
+  // Pareto: barras + % acumulado
+  const pm = d.paros_motivo, totP = pm.reduce((a, x) => a + x.valor, 0); let ac = 0;
+  chart('chParoMotivo', {type:'bar', data:{labels:pm.map(x => x.nombre.length > 24 ? x.nombre.slice(0, 23) + '…' : x.nombre), datasets:[
+    {label:'Horas', data:pm.map(x => x.valor), backgroundColor:C.ambar, yAxisID:'y'},
+    {type:'line', label:'% acumulado', data:pm.map(x => totP ? +((ac += x.valor) * 100 / totP).toFixed(1) : 0), borderColor:C.azul, backgroundColor:C.azul, yAxisID:'y1', tension:.2}]},
+    options:{scales:{y:{beginAtZero:true}, y1:{min:0, max:100, position:'right', grid:{drawOnChartArea:false}, ticks:{callback:v => v + '%'}}}}});
+
+  chart('chPipe', {type:'bar', data:{labels:d.pipeline.map(x => x.etapa), datasets:[{label:'ODF', data:d.pipeline.map(x => x.valor), backgroundColor:PAL}]},
+    options:{indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true, ticks:{precision:0}}}}});
+  const dona = (id, arr, key = 'nombre') => chart(id, {type:'doughnut', data:{labels:arr.map(x => x[key]), datasets:[{data:arr.map(x => x.valor), backgroundColor:PAL}]}});
+  dona('chParoCat', d.paros_categoria); dona('chScrap', d.scrap_categoria); dona('chTurno', d.turnos, 'turno');
+
+  const cel = (v, bueno, regular) => `<td class="text-end" style="font-weight:600;color:${colorSemaforo(v, bueno, regular) || 'inherit'}">${pc(v)}</td>`;
+  $('tbMaq').innerHTML = m.length ? m.map(x => `<tr><td><strong>${esc(x.maquina)}</strong></td><td class="text-end">${nf(x.piezas)}</td><td class="text-end">${nf(x.horas, 1)}</td><td class="text-end">${nf(x.paro_h, 1)}</td><td class="text-end">${nf(x.scrap_kg, 1)}</td><td class="text-end">${pc(x.scrap_pct)}</td>${cel(x.disponibilidad, 90, 80)}${cel(x.rendimiento, 90, 75)}${cel(x.calidad, 97, 94)}${cel(x.oee, 75, 55)}</tr>`).join('')
+    : '<tr><td colspan="10" class="text-center text-muted py-3">Sin datos en el periodo</td></tr>';
+
+  $('tbOdf').innerHTML = d.odfs.length ? d.odfs.map(o => {
+    const col = {rojo:C.rojo, amarillo:C.ambar, verde:C.verde, ok:C.celeste}[o.semaforo];
+    return `<tr><td><span class="dd-sem sem-${o.semaforo}" title="${o.semaforo}"></span></td><td><strong>${esc(o.odf)}</strong></td><td>${esc(o.cliente)}</td><td>${esc(o.producto)}</td><td>${esc(o.maquina)}</td><td class="text-end">${nf(o.ordenada)}</td><td class="text-end">${nf(o.producida)}</td><td class="text-end">${nf(o.saldo)}</td>
+      <td><div class="oee-bar"><div style="width:${Math.min(o.avance, 100)}%;background:${col}"></div></div><small>${nf(o.avance, 1)}%</small></td><td>${esc(o.requerida)}</td><td class="text-end" style="color:${o.faltan != null && o.faltan < 0 ? C.rojo : 'inherit'}">${o.faltan ?? '—'}</td><td class="text-end">${nf(o.paro_h, 1)}</td><td class="text-end">${nf(o.scrap_kg, 1)}</td></tr>`;
+  }).join('') : '<tr><td colspan="13" class="text-center text-muted py-3">Sin programaciones</td></tr>';
+}
+
+async function cargar() {
+  $('btnExcel').href = URL_XLS + '?' + qs();
+  $('error').classList.add('d-none');
+  try {
+    const r = await fetch(URL_DATA + '?' + qs(), {headers:{'Accept':'application/json'}});
+    if (!r.ok) throw new Error('No se pudo cargar el dashboard (' + r.status + ')');
+    const d = await r.json();
+    $('fDesde').value = d.periodo.desde; $('fHasta').value = d.periodo.hasta;
+    pintar(d);
+    $('loading').classList.add('d-none'); $('dash').classList.remove('d-none');
+  } catch (e) { $('loading').classList.add('d-none'); $('error').textContent = e.message; $('error').classList.remove('d-none'); }
+}
+
+document.querySelectorAll('.periodo-btn').forEach(b => b.addEventListener('click', () => { PERIODO = b.dataset.p; document.addEventListener('shown.bs.tab', () => Object.values(charts).forEach(c => c.resize()));
+marcarPreset(); cargar(); }));
+$('btnAplicar').addEventListener('click', () => { PERIODO = 'custom'; document.addEventListener('shown.bs.tab', () => Object.values(charts).forEach(c => c.resize()));
+marcarPreset(); cargar(); });
+$('swAuto').addEventListener('change', e => { clearInterval(timer); if (e.target.checked) timer = setInterval(cargar, 300000); });
+document.addEventListener('shown.bs.tab', () => Object.values(charts).forEach(c => c.resize()));
+marcarPreset(); cargar();
+})();
+</script>

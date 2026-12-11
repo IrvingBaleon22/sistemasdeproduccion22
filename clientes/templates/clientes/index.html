@@ -1,0 +1,118 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Clientes - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+
+{% block page_title %}Gestión de Clientes{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Formulario -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-user-plus me-2"></i>
+                {% if edit_cliente %}Editar Cliente{% else %}Nuevo Cliente{% endif %}
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" id="clienteForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="{% if edit_cliente %}edit{% else %}create{% endif %}">
+                {% if edit_cliente %}
+                <input type="hidden" name="cliente_id" value="{{ edit_cliente.id }}">
+                {% endif %}
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="nombre">Nombre del Cliente:</label>
+                        <input type="text" name="nombre" id="nombre" class="form-control" required 
+                               placeholder="Ingrese el nombre del cliente"
+                               value="{{ edit_cliente.nombre|default:'' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="clasificacion">Clasificación:</label>
+                        <select name="clasificacion" id="clasificacion" class="form-select" required>
+                            {% for value, label in clasificacion_choices %}
+                            <option value="{{ value }}" {% if edit_cliente and edit_cliente.clasificacion == value %}selected{% elif not edit_cliente and value == 'C' %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2">
+                    {% if edit_cliente %}
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-save me-2"></i>Guardar Cambios
+                    </button>
+                    <a href="{% url 'clientes:index' %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>Cancelar
+                    </a>
+                    {% else %}
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Guardar Cliente
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla de Clientes -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>
+                Lista de Clientes
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Clasificación</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cliente in clientes %}
+                        <tr>
+                            <td>{{ cliente.id }}</td>
+                            <td>{{ cliente.nombre }}</td>
+                            <td>
+                                <span class="badge {% if cliente.clasificacion == 'A' %}bg-success{% elif cliente.clasificacion == 'B' %}bg-info{% else %}bg-secondary{% endif %}">
+                                    {{ cliente.get_clasificacion_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'clientes:index' %}?edit={{ cliente.id }}" class="btn btn-sm btn-warning">
+                                        <i class="fas fa-edit"></i> Editar
+                                    </a>
+                                    <form method="post" class="d-inline" onsubmit="return confirm('¿Está seguro de eliminar este cliente?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="cliente_id" value="{{ cliente.id }}">
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="fas fa-trash"></i> Eliminar
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center">No hay clientes registrados</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

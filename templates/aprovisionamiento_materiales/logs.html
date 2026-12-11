@@ -1,0 +1,357 @@
+{% extends 'sistema_almacen/base.html' %}
+{% load static %}
+
+{% block title %}Logs de Aprovisionamiento - Sistema de Almacén{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="h4">
+                <i class="fas fa-history"></i> Logs de Aprovisionamiento de Materiales
+            </h2>
+            <p class="text-muted">Historial de movimientos y materiales aprovisionados</p>
+        </div>
+    </div>
+
+    <!-- Acciones principales -->
+    <div class="row mb-3">
+        <div class="col-12 d-flex flex-wrap gap-2">
+            <a href="{% url 'aprovisionamiento_materiales:index' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Volver al Módulo
+            </a>
+            <a href="{% url 'aprovisionamiento_materiales:index' %}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Nuevo aprovisionamiento
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card mb-4">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="fas fa-filter"></i> Filtros</h5>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{% url 'aprovisionamiento_materiales:logs' %}" class="row g-3">
+                <div class="col-md-3">
+                    <label for="sku" class="form-label">SKU / Clave PT</label>
+                    <select class="form-select" id="sku" name="sku">
+                        <option value="">Todos los SKU</option>
+                        {% for sku in skus_disponibles %}
+                        <option value="{{ sku }}" {% if filtros.sku == sku %}selected{% endif %}>{{ sku }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="maquina" class="form-label">Máquina</label>
+                    <select class="form-select" id="maquina" name="maquina">
+                        <option value="">Todas las máquinas</option>
+                        {% for maquina in maquinas_disponibles %}
+                        <option value="{{ maquina.id }}" {% if filtros.maquina|stringformat:"s" == maquina.id|stringformat:"s" %}selected{% endif %}>{{ maquina.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="clave_material" class="form-label">Clave de material</label>
+                    <select class="form-select" id="clave_material" name="clave_material">
+                        <option value="">Todas las claves</option>
+                        {% for clave in claves_material_disponibles %}
+                        <option value="{{ clave }}" {% if filtros.clave_material == clave %}selected{% endif %}>{{ clave }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="lote" class="form-label">Lote</label>
+                    <select class="form-select" id="lote" name="lote">
+                        <option value="">Todos los lotes</option>
+                        {% for lote in lotes_disponibles %}
+                        <option value="{{ lote }}" {% if filtros.lote == lote %}selected{% endif %}>{{ lote }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="odf" class="form-label">ODF / Pedido</label>
+                    <select class="form-select" id="odf" name="odf">
+                        <option value="">Todos los ODF</option>
+                        {% for odf in odfs_disponibles %}
+                        <option value="{{ odf }}" {% if filtros.odf == odf %}selected{% endif %}>{{ odf }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="fecha_desde" class="form-label">Fecha Desde</label>
+                    <input type="date" class="form-control" id="fecha_desde" name="fecha_desde" value="{{ filtros.fecha_desde }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="fecha_hasta" class="form-label">Fecha Hasta</label>
+                    <input type="date" class="form-control" id="fecha_hasta" name="fecha_hasta" value="{{ filtros.fecha_hasta }}">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <div class="btn-group w-100">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Filtrar
+                        </button>
+                        <a href="{% url 'aprovisionamiento_materiales:logs' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i> Limpiar
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Barra de acciones sobre el registro seleccionado -->
+    <div class="card mb-3 border-primary">
+        <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-bold me-2"><i class="fas fa-hand-pointer"></i> Registro seleccionado:</span>
+            <span id="seleccionInfo" class="badge text-bg-secondary">Ninguno</span>
+            <div class="ms-auto d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-info btn-sm accion-seleccion" onclick="accionSeleccion('ver')" disabled>
+                    <i class="fas fa-eye"></i> Consultar
+                </button>
+                <button type="button" class="btn btn-outline-warning btn-sm accion-seleccion" onclick="accionSeleccion('editar')" disabled>
+                    <i class="fas fa-pen"></i> Modificar
+                </button>
+                <button type="button" class="btn btn-outline-dark btn-sm accion-seleccion" onclick="accionSeleccion('documentos')" disabled>
+                    <i class="fas fa-file-invoice"></i> Documentos
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm accion-seleccion" onclick="accionSeleccion('imprimir')" disabled>
+                    <i class="fas fa-print"></i> Requerimiento
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm accion-seleccion" onclick="accionSeleccion('eliminar')" disabled>
+                    <i class="fas fa-trash"></i> Eliminar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Logs -->
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Registro de Actividad</h5>
+                <span class="badge bg-light text-dark">{{ logs|length }} registros</span>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if logs %}
+            <div class="mb-3">
+                <input type="text" id="buscadorLogs" class="form-control"
+                       placeholder="Buscar en la tabla (ODF, lote, material, usuario...)"
+                       oninput="filtrarTabla(this.value)">
+            </div>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle" id="tabla-logs">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width:38px;"></th>
+                            <th>Fecha</th>
+                            <th>Acción</th>
+                            <th>Pedido</th>
+                            <th>ODF</th>
+                            <th>SKU</th>
+                            <th>Máquina</th>
+                            <th>Lote</th>
+                            <th>Clave material</th>
+                            <th>Material</th>
+                            <th class="text-end">Cantidad (KG)</th>
+                            <th class="text-end">%</th>
+                            <th>Usuario</th>
+                            <th>Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                            {% if log.materiales %}
+                                {% for material in log.materiales %}
+                                <tr class="fila-log" data-aprov="{{ log.aprovisionamiento_id|default:'' }}" onclick="seleccionarFila(this)">
+                                    <td class="text-center">
+                                        {% if log.aprovisionamiento_id %}
+                                        <input type="radio" class="form-check-input" name="registro"
+                                               value="{{ log.aprovisionamiento_id }}"
+                                               onclick="event.stopPropagation(); seleccionarFila(this.closest('tr'));">
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ log.fecha|date:"d/m/Y H:i" }}</td>
+                                    <td>
+                                        {% if log.accion == 'Crear' %}
+                                            <span class="badge text-bg-success">Crear</span>
+                                        {% elif log.accion == 'Actualizar' %}
+                                            <span class="badge text-bg-primary">Actualizar</span>
+                                        {% elif log.accion == 'Cancelar' %}
+                                            <span class="badge text-bg-danger">Cancelar</span>
+                                        {% else %}
+                                            <span class="badge text-bg-secondary">{{ log.accion }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ log.pedido|default:"-" }}</td>
+                                    <td>{{ log.odf|default:"-" }}</td>
+                                    <td>{{ log.sku|default:"-" }}</td>
+                                    <td>{{ log.maquina|default:"-" }}</td>
+                                    <td>{{ material.numero_lote|default:log.lote|default:"-" }}</td>
+                                    <td><strong>{{ material.material_clave }}</strong></td>
+                                    <td>
+                                        <strong>{{ material.material_clave }}</strong><br>
+                                        <small class="text-muted">{{ material.material_descripcion|truncatechars:30 }}</small>
+                                    </td>
+                                    <td class="text-end">{{ material.cantidad|floatformat:3 }}</td>
+                                    <td class="text-end">{{ material.porcentaje|floatformat:2 }}%</td>
+                                    <td>{{ log.usuario|default:"-" }}</td>
+                                    <td><small>{{ log.descripcion }}</small></td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr class="fila-log" data-aprov="{{ log.aprovisionamiento_id|default:'' }}" onclick="seleccionarFila(this)">
+                                    <td class="text-center">
+                                        {% if log.aprovisionamiento_id %}
+                                        <input type="radio" class="form-check-input" name="registro"
+                                               value="{{ log.aprovisionamiento_id }}"
+                                               onclick="event.stopPropagation(); seleccionarFila(this.closest('tr'));">
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ log.fecha|date:"d/m/Y H:i" }}</td>
+                                    <td>
+                                        {% if log.accion == 'Crear' %}
+                                            <span class="badge text-bg-success">Crear</span>
+                                        {% elif log.accion == 'Actualizar' %}
+                                            <span class="badge text-bg-primary">Actualizar</span>
+                                        {% elif log.accion == 'Cancelar' %}
+                                            <span class="badge text-bg-danger">Cancelar</span>
+                                        {% else %}
+                                            <span class="badge text-bg-secondary">{{ log.accion }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ log.pedido|default:"-" }}</td>
+                                    <td>{{ log.odf|default:"-" }}</td>
+                                    <td>{{ log.sku|default:"-" }}</td>
+                                    <td>{{ log.maquina|default:"-" }}</td>
+                                    <td>{{ log.lote|default:"-" }}</td>
+                                    <td>-</td>
+                                    <td class="text-muted">Sin materiales</td>
+                                    <td class="text-end">-</td>
+                                    <td class="text-end">-</td>
+                                    <td>{{ log.usuario|default:"-" }}</td>
+                                    <td><small>{{ log.descripcion }}</small></td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small mb-0" id="contadorVisible"></p>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No hay registros de logs disponibles con los filtros seleccionados.
+                <a href="{% url 'aprovisionamiento_materiales:index' %}" class="alert-link">Crear el primer aprovisionamiento</a>.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Leyenda de estados -->
+    <div class="row mt-3">
+        <div class="col-12">
+            <div class="alert alert-light border">
+                <h6 class="alert-heading"><i class="fas fa-info-circle"></i> Leyenda de Acciones</h6>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="badge text-bg-success">Crear</span>
+                    <span class="text-muted">Nuevo aprovisionamiento registrado</span>
+                    <span class="badge text-bg-primary ms-3">Actualizar</span>
+                    <span class="text-muted">Modificación de aprovisionamiento</span>
+                    <span class="badge text-bg-danger ms-3">Cancelar</span>
+                    <span class="text-muted">Aprovisionamiento eliminado</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #tabla-logs th { font-size: 0.85rem; vertical-align: middle; }
+    #tabla-logs td { font-size: 0.85rem; vertical-align: middle; }
+    #tabla-logs .badge { font-size: 0.75rem; }
+    #tabla-logs tbody tr { cursor: pointer; }
+    #tabla-logs tbody tr.fila-activa { background-color: #fff3cd !important; }
+    #tabla-logs tbody tr.fila-activa td { border-color: #ffc107; }
+</style>
+
+<script>
+// ---------------------------------------------------------------------------
+// Selección de registros y acciones (consultar / modificar / eliminar).
+// La tabla muestra una fila por material, pero el registro real es el
+// aprovisionamiento: al seleccionar cualquier fila se marcan todas las que
+// pertenecen al mismo aprovisionamiento.
+// ---------------------------------------------------------------------------
+let aprovSeleccionado = null;
+
+function seleccionarFila(fila) {
+    const id = fila.dataset.aprov;
+    if (!id) {
+        alert('Este movimiento no tiene un aprovisionamiento asociado (probablemente fue eliminado).');
+        return;
+    }
+    aprovSeleccionado = id;
+
+    document.querySelectorAll('#tabla-logs tbody tr').forEach(function (tr) {
+        tr.classList.toggle('fila-activa', tr.dataset.aprov === id);
+    });
+    const radio = fila.querySelector('input[name="registro"]');
+    if (radio) radio.checked = true;
+
+    const info = document.getElementById('seleccionInfo');
+    info.className = 'badge text-bg-warning';
+    info.textContent = 'Aprovisionamiento #' + id;
+    document.querySelectorAll('.accion-seleccion').forEach(function (b) { b.disabled = false; });
+}
+
+function accionSeleccion(accion) {
+    if (!aprovSeleccionado) return;
+    const base = '/aprovisionamiento_materiales/';
+
+    if (accion === 'ver') {
+        window.location.href = base + '?ver=' + aprovSeleccionado;
+    } else if (accion === 'editar') {
+        window.location.href = base + '?editar=' + aprovSeleccionado;
+    } else if (accion === 'documentos') {
+        window.open(base + 'documentos/' + aprovSeleccionado + '/', '_blank');
+    } else if (accion === 'imprimir') {
+        window.open(base + 'imprimir/' + aprovSeleccionado + '/', '_blank');
+    } else if (accion === 'eliminar') {
+        if (!confirm('¿Eliminar el aprovisionamiento #' + aprovSeleccionado + '? Esta acción no se puede deshacer.')) return;
+        fetch(base + 'eliminar/' + aprovSeleccionado + '/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': getCookieLogs('csrftoken') }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.success) { window.location.reload(); }
+            else { alert(data.error || 'No se pudo eliminar el registro.'); }
+        })
+        .catch(function () { alert('Error de conexión al eliminar el registro.'); });
+    }
+}
+
+function filtrarTabla(texto) {
+    const t = (texto || '').toLowerCase();
+    let visibles = 0;
+    document.querySelectorAll('#tabla-logs tbody tr').forEach(function (tr) {
+        const coincide = tr.textContent.toLowerCase().includes(t);
+        tr.style.display = coincide ? '' : 'none';
+        if (coincide) visibles++;
+    });
+    document.getElementById('contadorVisible').textContent = t ? (visibles + ' filas coinciden con la búsqueda') : '';
+}
+
+function getCookieLogs(name) {
+    let valor = null;
+    document.cookie.split(';').forEach(function (c) {
+        const cookie = c.trim();
+        if (cookie.indexOf(name + '=') === 0) {
+            valor = decodeURIComponent(cookie.substring(name.length + 1));
+        }
+    });
+    return valor;
+}
+</script>
+{% endblock %}

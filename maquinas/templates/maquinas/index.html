@@ -1,0 +1,383 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Máquinas - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-robot me-2"></i>Catálogo de Máquinas
+{% endblock %}
+
+{% block breadcrumb %}Máquinas{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Form Card -->
+    <div class="card mb-4 fade-in">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas fa-plus-circle me-2"></i>
+                Nueva Máquina
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" id="maquinaForm" class="needs-validation" novalidate>
+                {% csrf_token %}
+                <div class="row g-4">
+                    <div class="col-md-4">
+                        <div class="form-floating">
+                            <input type="text" name="nombre" id="nombre" class="form-control" required 
+                                   placeholder="Ingrese el nombre" value="">
+                            <label for="nombre">
+                                <i class="fas fa-robot me-2"></i>Nombre de Máquina
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-floating">
+                            <input type="text" name="tecnologia" id="tecnologia" class="form-control" required list="listaTecnologias"
+                                   placeholder="Ingrese la tecnología" value="">
+                            <label for="tecnologia">
+                                <i class="fas fa-microchip me-2"></i>Tecnología
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-floating">
+                            <input type="text" name="tipo" id="tipo" class="form-control" required list="listaTipos"
+                                   placeholder="Ingrese el tipo" value="">
+                            <label for="tipo">
+                                <i class="fas fa-tag me-2"></i>Tipo
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="row g-4 mt-2">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="number" name="operadores_std" id="operadores_std" class="form-control" 
+                                   min="1" value="1" placeholder="Número de operadores estándar">
+                            <label for="operadores_std">
+                                <i class="fas fa-users me-2"></i>Operadores STD
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="date" name="trabajo_hasta" id="trabajo_hasta" class="form-control" 
+                                   placeholder="Fecha de trabajo">
+                            <label for="trabajo_hasta">
+                                <i class="fas fa-calendar-check me-2"></i>Trabajo Hasta
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Agregar Máquina
+                    </button>
+                    <button type="reset" class="btn btn-outline-secondary ms-2">
+                        <i class="fas fa-undo me-2"></i>Limpiar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card fade-in" style="animation-delay: 0.1s;">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Lista de Máquinas
+                </h5>
+                <span class="badge bg-primary fs-6 py-2 px-3">
+                    <i class="fas fa-database me-1"></i>{{ maquinas|length }} registros
+                </span>
+            </div>
+        </div>
+
+    <div class="card-body p-0">
+        {% if maquinas %}
+        <!-- Search/Filter -->
+        <div class="p-3 border-bottom">
+            <div class="row align-items-center g-3">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" class="form-control" id="searchMaquinas" placeholder="Buscar máquinas...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-floating">
+                        <select class="form-select" id="filterTipo">
+                            <option value="">Todos los tipos</option>
+                            {% for t in tipos %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+                        </select>
+                        <label for="filterTipo">Filtrar por tipo</label>
+                    </div>
+                </div>
+                <div class="col-md-3 text-end">
+                    <span class="badge bg-primary fs-6 py-2 px-3">
+                        <i class="fas fa-database me-1"></i><span id="countMaquinas">{{ maquinas|length }}</span> registros
+                    </span>
+                </div>
+            </div>
+        </div>
+
+
+                    <div class="maq-barra" id="maqBarra">
+                        <i class="fas fa-check-square"></i>
+                        <span id="maqSelConteo">0 seleccionadas</span>
+                        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalBulk"><i class="fas fa-pen me-1"></i>Modificar seleccionadas</button>
+                        <button type="button" class="btn btn-sm btn-outline-light" id="maqSelLimpiar">Quitar selección</button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 table-mobile" id="tablaMaquinas">
+                            <thead>
+                                <tr>
+                                    <th class="col-chk"><input type="checkbox" class="form-check-input" id="maqSelTodas" title="Seleccionar todas las visibles"></th>
+                                    <th data-label="Nombre"><i class="fas fa-robot me-1"></i>Nombre</th>
+                                    <th data-label="Tipo"><i class="fas fa-tag me-1"></i>Tipo</th>
+                                    <th data-label="Trabajo Hasta"><i class="fas fa-calendar-check me-1"></i>Trabajo Hasta</th>
+                                    <th data-label="Tecnología"><i class="fas fa-microchip me-1"></i>Tecnología</th>
+                                    <th data-label="Operadores STD"><i class="fas fa-users me-1"></i>Operadores STD</th>
+                                    <th class="col-acc" data-label="Acciones">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for maquina in maquinas %}
+                                <tr data-tipo="{{ maquina.tipo }}">
+                                    <td class="col-chk" data-label="Seleccionar"><input type="checkbox" class="form-check-input maq-sel" name="ids" value="{{ maquina.id }}" form="bulkForm"></td>
+                                    <td data-label="Nombre"><strong>{{ maquina.nombre }}</strong></td>
+                                    <td data-label="Tipo">{{ maquina.tipo }}</td>
+                                    <td data-label="Trabajo Hasta">
+                                        {% if maquina.trabajo_hasta %}
+                                        <span class="badge bg-info">{{ maquina.trabajo_hasta|date:'d/m/Y' }}</span>
+                                        {% else %}
+                                        <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td data-label="Tecnología">{{ maquina.tecnologia }}</td>
+                                    <td data-label="Operadores STD">
+                                        <span class="badge bg-secondary">{{ maquina.operadores_std }}</span>
+                                    </td>
+                                    <td class="col-acc" data-label="Acciones">
+                                        <div class="btn-group btn-group-sm" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-primary maq-editar" title="Editar"
+                                                    data-id="{{ maquina.id }}"
+                                                    data-nombre="{{ maquina.nombre }}"
+                                                    data-tecnologia="{{ maquina.tecnologia }}"
+                                                    data-tipo="{{ maquina.tipo }}"
+                                                    data-operadores="{{ maquina.operadores_std }}"
+                                                    data-trabajo="{{ maquina.trabajo_hasta|date:'Y-m-d' }}">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <form method="post" class="d-inline delete-form">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="delete">
+                                                <input type="hidden" name="maquina_id" value="{{ maquina.id }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('¿Eliminar {{ maquina.nombre|escapejs }}?')" title="Eliminar">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-robot"></i>
+                <h5>No hay máquinas registradas</h5>
+                <p class="text-muted">Comienza agregando tu primera máquina</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+<datalist id="listaTipos">{% for t in tipos %}<option value="{{ t }}">{% endfor %}</datalist>
+<datalist id="listaTecnologias">{% for t in tecnologias %}<option value="{{ t }}">{% endfor %}</datalist>
+
+<!-- Editar una máquina -->
+<div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" id="editForm" class="needs-validation" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="edit">
+        <input type="hidden" name="maquina_id" id="editId">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-edit me-2"></i>Editar máquina</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-12"><label class="form-label">Nombre de Máquina *</label><input type="text" class="form-control" name="nombre" id="editNombre" required maxlength="100"></div>
+            <div class="col-md-6"><label class="form-label">Tecnología *</label><input type="text" class="form-control" name="tecnologia" id="editTecnologia" list="listaTecnologias" required maxlength="100"></div>
+            <div class="col-md-6"><label class="form-label">Tipo *</label><input type="text" class="form-control" name="tipo" id="editTipo" list="listaTipos" required maxlength="50"></div>
+            <div class="col-md-6"><label class="form-label">Operadores STD</label><input type="number" min="1" class="form-control" name="operadores_std" id="editOperadores"></div>
+            <div class="col-md-6"><label class="form-label">Trabajo Hasta</label><input type="date" class="form-control" name="trabajo_hasta" id="editTrabajo"></div>
+          </div>
+          <div class="form-text mt-3"><i class="fas fa-info-circle me-1"></i>Si cambias el nombre, también se actualiza en las especificaciones PT que usan esta máquina.</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modificar varias máquinas -->
+<div class="modal fade" id="modalBulk" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post" id="bulkForm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="bulk_edit">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-pen me-2"></i>Modificar <span id="maqModalConteo">0</span> máquina(s)</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info py-2 small">Llena <strong>solo los campos que quieras cambiar</strong>; los vacíos no se tocan en ninguna de las seleccionadas. El nombre se edita de una en una.</div>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Tecnología</label><input type="text" class="form-control" name="bulk_tecnologia" list="listaTecnologias" maxlength="100"></div>
+            <div class="col-md-6"><label class="form-label">Tipo</label><input type="text" class="form-control" name="bulk_tipo" list="listaTipos" maxlength="50"></div>
+            <div class="col-md-6"><label class="form-label">Operadores STD</label><input type="number" min="1" class="form-control" name="bulk_operadores_std"></div>
+            <div class="col-md-6"><label class="form-label">Trabajo Hasta</label><input type="date" class="form-control" name="bulk_trabajo_hasta" id="bulkTrabajo"></div>
+            <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" name="bulk_borrar_trabajo_hasta" id="bulkBorrarTrabajo"><label class="form-check-label" for="bulkBorrarTrabajo">Borrar la fecha "Trabajo Hasta" de las seleccionadas</label></div></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Aplicar a las seleccionadas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+
+
+{% block extra_css %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/maquinas.css' %}">
+{% endblock %}
+
+
+{% block extra_js %}
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Form validation
+    (function() {
+        'use strict';
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+
+    // Search & Filter
+    const searchInput = document.getElementById('searchMaquinas');
+    const filterSelect = document.getElementById('filterTipo');
+    const countSpan = document.getElementById('countMaquinas');
+    const rows = document.querySelectorAll('#tablaMaquinas tbody tr');
+
+    function filterRows() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const filterTipo = filterSelect.value;
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            const matchesSearch = row.textContent.toLowerCase().includes(searchTerm);
+            const matchesFilter = !filterTipo || row.dataset.tipo === filterTipo;
+            const visible = matchesSearch && matchesFilter;
+            row.style.display = visible ? '' : 'none';
+            if (visible) visibleCount++;
+            // Lo que el filtro oculta deja de estar seleccionado.
+            const chk = row.querySelector('.maq-sel');
+            if (!visible && chk && chk.checked) chk.checked = false;
+        });
+
+        countSpan.textContent = visibleCount;
+        refrescarSeleccion();
+    }
+
+    // ---- Selección ----
+    const barra = document.getElementById('maqBarra');
+    const selTodas = document.getElementById('maqSelTodas');
+    const checks = () => Array.from(document.querySelectorAll('.maq-sel'));
+    const visibles = () => checks().filter(c => c.closest('tr').style.display !== 'none');
+
+    function refrescarSeleccion() {
+        if (!barra) return;
+        const n = checks().filter(c => c.checked).length;
+        document.getElementById('maqSelConteo').textContent = n + (n === 1 ? ' seleccionada' : ' seleccionadas');
+        document.getElementById('maqModalConteo').textContent = n;
+        barra.classList.toggle('activa', n > 0);
+        checks().forEach(c => c.closest('tr').classList.toggle('maq-marcada', c.checked));
+        const vis = visibles();
+        selTodas.checked = vis.length > 0 && vis.every(c => c.checked);
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', filterRows);
+        filterSelect.addEventListener('change', filterRows);
+        selTodas.addEventListener('change', () => {
+            visibles().forEach(c => { c.checked = selTodas.checked; });
+            refrescarSeleccion();
+        });
+        document.addEventListener('change', e => {
+            if (e.target.classList.contains('maq-sel')) refrescarSeleccion();
+        });
+        document.getElementById('maqSelLimpiar').addEventListener('click', () => {
+            checks().forEach(c => { c.checked = false; });
+            refrescarSeleccion();
+        });
+        refrescarSeleccion();
+    }
+
+    // ---- Editar una máquina (modal) ----
+    const modalEditarEl = document.getElementById('modalEditar');
+    document.querySelectorAll('.maq-editar').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const d = btn.dataset;
+            document.getElementById('editId').value = d.id;
+            document.getElementById('editNombre').value = d.nombre;
+            document.getElementById('editTecnologia').value = d.tecnologia;
+            document.getElementById('editTipo').value = d.tipo;
+            document.getElementById('editOperadores').value = d.operadores;
+            document.getElementById('editTrabajo').value = d.trabajo || '';
+            document.getElementById('editForm').classList.remove('was-validated');
+            bootstrap.Modal.getOrCreateInstance(modalEditarEl).show();
+        });
+    });
+
+    // Fecha nueva y "borrar fecha" son excluyentes.
+    const bulkFecha = document.getElementById('bulkTrabajo');
+    const bulkBorrar = document.getElementById('bulkBorrarTrabajo');
+    if (bulkFecha && bulkBorrar) {
+        bulkBorrar.addEventListener('change', () => { if (bulkBorrar.checked) bulkFecha.value = ''; bulkFecha.disabled = bulkBorrar.checked; });
+    }
+});
+</script>
+
+{% endblock %}
+

@@ -1,0 +1,181 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Turnos - {{ programacion }}{% endblock %}
+
+{% block content %}
+<div class="modal-dialog modal-lg">
+    <div class="modal-content">
+        <div class="modal-header bg-info text-white">
+            <h5 class="modal-title">
+                <i class="fas fa-clock me-2"></i>Turnos {{ programacion.pedido.pedido }} - {{ programacion.maquina.nombre }}
+            </h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <div class="card bg-light">
+                        <div class="card-body text-center">
+                            <h5>Meta: <strong>{{ programacion.cantidad_ordenada|default:"—" }}</strong></h5>
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar bg-success" style="width: {{ programacion.progreso|default:'0' }}%%;">
+                                    {{ programacion.progreso|default:0 }}%
+                                </div>
+                            </div>
+                            <p class="mb-0 mt-2"><strong>Producido: {{ programacion.cantidad_producida|default:0 }}</strong></p>
+                            <p class="text-muted mb-0">Pendiente: {{ programacion.pendientes|default:0 }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <table class="table table-sm table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Turno</th>
+                        <th>Cantidad</th>
+                        <th>Operador</th>
+                        <th>Fecha</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for turno in turnos %}
+                    <tr>
+                        <td><strong>{{ turno.get_turno_display }}</strong></td>
+                        <td>
+                            <input type="number" class="form-control form-control-sm" value="{{ turno.cantidad }}" 
+                                   data-programacion="{{ programacion.id }}" data-turno="{{ turno.turno }}"
+                                   onchange="updateTurnoInline(this)"
+                                   min="0" style="width: 100px;">
+                        </td>
+                        <td>{{ turno.operador|default:"—" }}</td>
+                        <td>{{ turno.fecha_registro|date:"d/m H:i"|default:"—" }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteTurno({{ turno.id }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            <i class="fas fa-clock fa-2x mb-2"></i><br>
+                            Sin registros de turnos
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            <div class="row mt-3">
+                <div class="col-md-12">
+                    <h6 class="text-muted mb-2">Registrar nuevo turno:</h6>
+                    <div class="row g-2">
+                        <div class="col-md-3">
+                            <select id="new_turno" class="form-select form-select-sm">
+                                {% for choice, label in TurnoProduccion.TURNO_CHOICES %}
+                                <option value="{{ choice }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <input type="number" id="new_cantidad" class="form-control form-control-sm" placeholder="Cantidad" min="0">
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" id="new_operador" class="form-control form-control-sm" placeholder="Operador (opcional)">
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-success btn-sm w-100" onclick="addTurno({{ programacion.id }})">
+                                <i class="fas fa-plus"></i> Agregar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            <a href="{% url 'programa_produccion:editar' programacion.id %}" class="btn btn-primary">
+                Editar completa
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function updateTurnoInline(input) {
+    const programacionId = input.dataset.programacion;
+    const turno = input.dataset.turno;
+    const cantidad = input.value;
+    
+    fetch('{% url "programa_produccion:actualizar_turno" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            programacion_id: programacionId,
+            turno: turno,
+            cantidad: parseInt(cantidad) || 0
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+            input.value = '';
+        }
+    })
+    .catch(error => {
+        alert('Error al actualizar');
+        input.value = '';
+    });
+}
+
+function addTurno(programacionId) {
+    const turno = document.getElementById('new_turno').value;
+    const cantidad = document.getElementById('new_cantidad').value;
+    const operador = document.getElementById('new_operador').value;
+    
+    if (!cantidad || parseInt(cantidad) <= 0) return alert('Ingresa cantidad válida');
+    
+    fetch(`/programa_produccion/turnos/${programacionId}/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: `turno=${turno}&cantidad=${cantidad}&operador=${operador}`
+    }).then(r => r.json()).then(data => {
+        if (data.success) location.reload();
+    });
+}
+
+function deleteTurno(turnoId) {
+    if (confirm('Eliminar turno?')) {
+        fetch(`/programa_produccion/delete-turno/${turnoId}/`, {method: 'POST'})
+        .then(() => location.reload());
+    }
+}
+</script>
+
+{% block extra_js %}{% endblock %}

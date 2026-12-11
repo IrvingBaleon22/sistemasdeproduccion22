@@ -1,0 +1,225 @@
+{% extends 'sistema_almacen/base.html' %}
+{% load static %}
+
+{% block title %}Escrap - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+{% block page_title %}<i class="fas fa-recycle" style="color: #3b82f6;"></i> Escrap{% endblock %}
+{% block breadcrumb %}Escrap{% endblock %}
+
+{% block extra_css %}
+<style>
+.cs-cat-bar{display:flex;align-items:center;gap:.75rem;margin-bottom:.75rem}
+.cs-cat-label{font-weight:700;color:#1e2a78;font-size:1.3rem;margin:0}
+.cs-cat-select{background-color:#c7d3ec;color:#1e2a78;border:1px solid #1e2a78;border-radius:0;font-size:1.15rem;font-weight:500;max-width:230px}
+.cs-list{max-height:420px;overflow-y:auto;border:1px solid #1e2a78;border-top:0}
+.cs-list table{width:100%;border-collapse:collapse;margin:0}
+.cs-list td{padding:.35rem .6rem;border-bottom:1px solid #1e2a78;font-weight:700;color:#111827;text-transform:uppercase;font-size:.95rem}
+.cs-list td.cs-cod{text-align:center;width:90px}
+.cs-list td.cs-cat{width:110px}
+.cs-list td.cs-acc{width:44px;text-align:center}
+.cs-del{background:none;border:0;color:#b8bcc4;padding:.1rem .35rem}
+.cs-del:hover{color:#dc2626}
+.cs-vacio{display:none;padding:1.5rem;text-align:center;color:#64748b;border:1px solid #1e2a78;border-top:0}
+.cs-nuevo{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.cs-nuevo .cs-in-cod{width:110px}
+.cs-nuevo .cs-in-desc{flex:1 1 260px}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon danger"><i class="fas fa-weight-hanging"></i></div>
+            <div class="stat-content">
+                <h3>{{ total_kg|floatformat:1 }}</h3>
+                <p>Kg totales de escrap</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon warning"><i class="fas fa-calendar-day"></i></div>
+            <div class="stat-content">
+                <h3>{{ total_kg_mes|floatformat:1 }}</h3>
+                <p>Kg este mes</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon primary"><i class="fas fa-list-ol"></i></div>
+            <div class="stat-content">
+                <h3>{{ total_registros }}</h3>
+                <p>Registros totales</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon info"><i class="fas fa-tags"></i></div>
+            <div class="stat-content">
+                <h3 style="font-size: 1.15rem;">{{ categoria_top|default:"—" }}</h3>
+                <p>Categoría más frecuente</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Catálogo de códigos de scrap -->
+<div class="card fade-in mb-4">
+    <div class="card-body">
+        <h5 class="mb-3"><i class="fas fa-barcode me-2 text-primary"></i>Códigos de scrap</h5>
+        {% csrf_token %}
+        <div class="cs-cat-bar">
+            <label class="cs-cat-label" for="csCategoria">Categoría :</label>
+            <select class="form-select cs-cat-select" id="csCategoria">
+                {% for c in categorias_scrap %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="cs-list" id="csLista">
+            <table>
+                <tbody>
+                    {% for c in codigos %}
+                    <tr data-cat="{{ c.categoria }}">
+                        <td class="cs-cod">{{ c.codigo }}</td>
+                        <td>{{ c.descripcion }}</td>
+                        <td class="cs-cat">{{ c.categoria }}</td>
+                        <td class="cs-acc">
+                            <button type="button" class="cs-del" onclick="eliminarCodigoScrap({{ c.id }}, this)" title="Eliminar código">
+                                <i class="fas fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="cs-vacio" id="csVacio">No hay códigos en esta categoría. Agrega el primero abajo.</div>
+        <div class="cs-nuevo">
+            <input type="text" class="form-control cs-in-cod" id="csNuevoCodigo" maxlength="20" placeholder="Código">
+            <input type="text" class="form-control cs-in-desc" id="csNuevaDescripcion" maxlength="200" placeholder="Descripción del defecto">
+            <button type="button" class="btn btn-primary" id="csAgregar"><i class="fas fa-plus me-1"></i>Agregar a <span id="csAgregarCat">Envase</span></button>
+        </div>
+    </div>
+</div>
+{{ codigos_json|json_script:"codigosScrapData" }}
+
+<div class="card fade-in">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h5 class="mb-0"><i class="fas fa-clipboard-list me-2 text-primary"></i>Registros de escrap</h5>
+            <button class="btn btn-primary" onclick="mostrarFormNuevo()" id="btnNuevo">
+                <i class="fas fa-plus me-2"></i>Nuevo registro
+            </button>
+        </div>
+
+        <!-- Form Nuevo Escrap -->
+        <div id="formNuevo" style="display:none;" class="mb-4">
+            <form id="formEscrap" class="border rounded-3 p-4" style="background: var(--bg-main);">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-2">
+                        <label class="form-label">Categoría *</label>
+                        <select class="form-select" id="formCategoria" required>
+                            {% for c in categorias_scrap %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Código de scrap *</label>
+                        <select class="form-select" name="codigo_id" id="formCodigo" required>
+                            <option value="">Selecciona el código</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Cantidad (kg) *</label>
+                        <input type="number" step="0.01" min="0" class="form-control" name="cantidad_scrap" placeholder="0.00" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">ODF de origen *</label>
+                        <select class="form-select" name="pedido_produccion_id" required>
+                            <option value="">Selecciona el ODF que generó el scrap</option>
+                            {% for o in odfs %}
+                            <option value="{{ o.id }}">
+                                {{ o.odf }}{% if o.pedido %} · Pedido {{ o.pedido }}{% endif %}{% if o.clave_pt %} · {{ o.clave_pt.clave }}{% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">El scrap quedará ligado a la orden de producción que lo generó.</div>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Máquina</label>
+                        <select class="form-select" name="maquina_id">
+                            <option value="">Sin máquina</option>
+                            {% for m in maquinas %}
+                            <option value="{{ m.id }}">{{ m.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-save me-1"></i>Guardar
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        {% if escraps %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" id="tablaEscrap">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Categoría</th>
+                        <th>Cantidad (kg)</th>
+                        <th>ODF origen</th>
+                        <th>Máquina</th>
+                        <th>Fecha</th>
+                        <th>Turno</th>
+                        <th>Origen</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for escrap in escraps %}
+                    <tr>
+                        <td class="fw-semibold">{{ escrap.codigo }}{% if escrap.codigo_catalogo %}<small class="d-block text-muted fw-normal">{{ escrap.codigo_catalogo.descripcion }}</small>{% endif %}</td>
+                        <td><span class="badge bg-secondary-subtle text-secondary-emphasis border">{{ escrap.categoria }}</span></td>
+                        <td class="fw-bold text-danger">{{ escrap.cantidad_scrap|floatformat:2 }} kg</td>
+                        <td>
+                            {% if escrap.pedido_produccion %}
+                                <span class="badge bg-primary-subtle text-primary-emphasis border">{{ escrap.pedido_produccion.odf }}</span>
+                                {% if escrap.pedido_produccion.pedido %}<small class="d-block text-muted">{{ escrap.pedido_produccion.pedido }}</small>{% endif %}
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ escrap.maquina.nombre|default:"—" }}</td>
+                        <td>{{ escrap.fecha|date:'d/m/Y' }}</td>
+                        <td>{% if escrap.turno %}{{ escrap.turno|cut:"turno" }}{% else %}—{% endif %}</td>
+                        <td>
+                            {% if escrap.programacion_id %}
+                                <a href="{% url 'programa_produccion:captura' escrap.programacion_id %}" class="badge bg-success text-decoration-none" title="Capturado desde Programa de Producción"><i class="fas fa-link me-1"></i>Programa</a>
+                            {% else %}<span class="badge bg-light text-secondary border">Manual</span>{% endif %}
+                        </td>
+                        <td class="text-end">
+                            <button class="btn btn-sm btn-outline-danger" onclick="eliminarEscrap('{{ escrap.id }}')" title="Eliminar">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-recycle"></i>
+            <h5>Aún no hay registros de escrap</h5>
+            <p>Agrega el primer registro con el botón "Nuevo registro".</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script src="{% static 'escrap/escrap.js' %}"></script>
+{% endblock %}

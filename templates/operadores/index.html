@@ -1,0 +1,295 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Operadores - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-user-group me-2"></i>Gestión de Operadores
+{% endblock %}
+
+{% block breadcrumb %}Operadores{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Stats Dashboard -->
+    <div class="row mb-4 g-3 fade-in">
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-icon primary">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.cuadrilla_1|default:"0" }}</h3>
+                    <p>Cuadrilla 1</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.cuadrilla_2|default:"0" }}</h3>
+                    <p>Cuadrilla 2</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-icon warning">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.cuadrilla_3|default:"0" }}</h3>
+                    <p>Cuadrilla 3</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-icon danger">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.cuadrilla_4|default:"0" }}</h3>
+                    <p>Cuadrilla 4</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #64748b 0%, #475569 100%);">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ stats.cuadrilla_5|default:"0" }}</h3>
+                    <p>Cuadrilla 5</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-2">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-content">
+                    <h3>{{ total_operadores }}</h3>
+                    <p>Total</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card mb-4 fade-in" style="animation-delay: 0.05s;">
+        <div class="card-body py-3">
+            <form method="get" class="d-flex align-items-center gap-3 flex-wrap">
+                <label class="fw-bold mb-0">
+                    <i class="fas fa-filter me-2"></i>Filtrar por Cuadrilla:
+                </label>
+                <select name="cuadrilla" class="form-select" style="max-width: 220px;" onchange="this.form.submit()">
+                    <option value="">Todas las Cuadrillas</option>
+                    {% for value, label in cuadrilla_choices %}
+                    <option value="{{ value }}" {% if cuadrilla_filter == value|stringformat:"i" %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+                {% if cuadrilla_filter %}
+                <a href="{% url 'operadores:index' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-times me-2"></i>Limpiar
+                </a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="card mb-4 fade-in" style="animation-delay: 0.1s;">
+        <div class="card-header {% if edit_mode %}bg-warning{% else %}{% endif %}" {% if not edit_mode %}style="background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);"{% endif %}>
+            <h5 class="mb-0">
+                <i class="fas {% if edit_mode %}fa-edit{% else %}fa-user-plus{% endif %} me-2"></i>
+                {% if edit_mode %}Editar Operador{% else %}Agregar Nuevo Operador{% endif %}
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{% url 'operadores:index' %}" class="needs-validation" novalidate>
+                {% csrf_token %}
+                {% if edit_mode %}
+                <input type="hidden" name="action" value="edit">
+                <input type="hidden" name="operador_id" value="{{ operador_edit.id }}">
+                {% else %}
+                <input type="hidden" name="action" value="create">
+                {% endif %}
+                
+                <div class="row g-4">
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="nomina" name="nomina" 
+                                   value="{{ operador_edit.nomina|default:'' }}" required
+                                   placeholder="Número de nómina">
+                            <label for="nomina">
+                                <i class="fas fa-id-card me-2"></i>Nómina *
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-floating">
+                            <input type="text" class="form-control" id="nombre_completo" name="nombre_completo" 
+                                   value="{{ operador_edit.nombre_completo|default:'' }}" required
+                                   placeholder="Nombre completo">
+                            <label for="nombre_completo">
+                                <i class="fas fa-user me-2"></i>Nombre Completo *
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="form-floating">
+                            <select class="form-select" id="estado" name="estado">
+                                {% for value, label in estado_choices %}
+                                <option value="{{ value }}" {% if operador_edit.estado == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <label for="estado">
+                                <i class="fas fa-toggle-on me-2"></i>Estado
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="form-floating">
+                            <select class="form-select" id="cuadrilla" name="cuadrilla">
+                                {% for value, label in cuadrilla_choices %}
+                                <option value="{{ value }}" {% if operador_edit.cuadrilla == value %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <label for="cuadrilla">
+                                <i class="fas fa-layer-group me-2"></i>Cuadrilla
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    {% if edit_mode %}
+                    <button type="submit" class="btn btn-warning text-white">
+                        <i class="fas fa-save me-2"></i>Guardar Cambios
+                    </button>
+                    <a href="{% url 'operadores:index' %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>Cancelar
+                    </a>
+                    {% else %}
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-user-plus me-2"></i>Agregar Operador
+                    </button>
+                    <button type="reset" class="btn btn-outline-secondary">
+                        <i class="fas fa-undo me-2"></i>Limpiar
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card fade-in" style="animation-delay: 0.15s;">
+        <div class="card-header" style="background: linear-gradient(135deg, #64748b 0%, #475569 100%);">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Lista de Operadores
+                </h5>
+                <span class="badge bg-light text-dark fs-6 py-2 px-3">
+                    <i class="fas fa-database me-1"></i>{{ operadores|length }} registros
+                </span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if operadores %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-id-card me-1"></i>Nómina</th>
+                            <th><i class="fas fa-user me-1"></i>Nombre Completo</th>
+                            <th><i class="fas fa-toggle-on me-1"></i>Estado</th>
+                            <th><i class="fas fa-layer-group me-1"></i>Cuadrilla</th>
+                            <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for operador in operadores %}
+                        <tr>
+                            <td><strong>{{ operador.nomina }}</strong></td>
+                            <td>{{ operador.nombre_completo }}</td>
+                            <td>
+                                <span class="badge bg-{% if operador.estado == 'descanso' %}secondary{% elif operador.estado == 'maquina' %}primary{% elif operador.estado == 'actividad' %}success{% elif operador.estado == 'incapacidad' %}danger{% else %}warning{% endif %}">
+                                    {{ operador.get_estado_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">Cuadrilla {{ operador.cuadrilla }}</span>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a href="?edit={{ operador.id }}" 
+                                       class="btn btn-sm btn-warning"
+                                       data-bs-toggle="tooltip" 
+                                       title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <form method="post" action="{% url 'operadores:index' %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="operador_id" value="{{ operador.id }}">
+                                        <button type="submit" 
+                                                class="btn btn-sm btn-danger"
+                                                data-bs-toggle="tooltip" 
+                                                title="Eliminar"
+                                                onclick="return confirm('¿Está seguro de eliminar al operador {{ operador.nomina }}?')">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-users-slash"></i>
+                <h5>No hay operadores registrados</h5>
+                <p class="text-muted">Comienza agregando tu primer operador</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Form validation
+    (function() {
+        'use strict';
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+});
+</script>
+{% endblock %}
+

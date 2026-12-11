@@ -1,0 +1,244 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Artículos Microsip - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-barcode me-2"></i>Gestión de Artículos Microsip
+{% endblock %}
+
+{% block breadcrumb %}Artículos Microsip{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Form Card -->
+    <div class="card mb-4 fade-in">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas {% if edit_articulo %}fa-edit{% else %}fa-box{% endif %} me-2"></i>
+                {% if edit_articulo %}Editar Artículo{% else %}Nuevo Artículo{% endif %}
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" id="articuloForm" class="needs-validation" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="{% if edit_articulo %}edit{% else %}create{% endif %}">
+                {% if edit_articulo %}
+                <input type="hidden" name="articulo_id" value="{{ edit_articulo.id }}">
+                {% endif %}
+                
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="clave" class="form-label">
+                            <i class="fas fa-key me-1"></i>Clave Microsip
+                        </label>
+                        <input type="text" name="clave" id="clave" class="form-control" required 
+                               placeholder="Ingrese la clave"
+                               value="{{ edit_articulo.clave|default:'' }}">
+                    </div>
+                    <div class="col-md-8">
+                        <label for="descripcion" class="form-label">
+                            <i class="fas fa-align-left me-1"></i>Descripción Microsip
+                        </label>
+                        <input type="text" name="descripcion" id="descripcion" class="form-control" required 
+                               placeholder="Ingrese la descripción"
+                               value="{{ edit_articulo.descripcion|default:'' }}">
+                    </div>
+                </div>
+                
+                <div class="row g-3 mt-2">
+                    <div class="col-md-4">
+                        <label for="cliente" class="form-label">
+                            <i class="fas fa-user-tie me-1"></i>Cliente asignado
+                        </label>
+                        <select name="cliente" id="cliente" class="form-select">
+                            <option value="">Sin cliente / material</option>
+                            {% for cliente in clientes %}
+                            <option value="{{ cliente.id }}" {% if edit_articulo and edit_articulo.cliente_id == cliente.id %}selected{% endif %}>{{ cliente.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Las Claves PT del catálogo deben tener cliente.</small>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="unidad_medida" class="form-label">
+                            <i class="fas fa-ruler me-1"></i>Unidad de Medida
+                        </label>
+                        <select name="unidad_medida" id="unidad_medida" class="form-select" required>
+                            {% for value, label in unidad_medida_choices %}
+                            <option value="{{ value }}" {% if edit_articulo and edit_articulo.unidad_medida == value %}selected{% elif not edit_articulo and value == 'Pza' %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="grupo" class="form-label">
+                            <i class="fas fa-layer-group me-1"></i>Grupo
+                        </label>
+                        <select name="grupo" id="grupo" class="form-select" required>
+                            {% for value, label in grupo_choices %}
+                            <option value="{{ value }}" {% if edit_articulo and edit_articulo.grupo == value %}selected{% elif not edit_articulo and value == 'componente' %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="peso_cantidad_pieza" class="form-label">
+                            <i class="fas fa-weight me-1"></i>Peso/Cantidad
+                        </label>
+                        <input type="number" step="0.01" name="peso_cantidad_pieza" id="peso_cantidad_pieza" class="form-control" 
+                               value="{{ edit_articulo.peso_cantidad_pieza|default:'0.00' }}">
+                    </div>
+                    <div class="col-md-1">
+                        <label for="stock" class="form-label">
+                            <i class="fas fa-boxes me-1"></i>Stock
+                        </label>
+                        <input type="number" step="0.01" name="stock" id="stock" class="form-control" 
+                               value="{{ edit_articulo.stock|default:'0.00' }}">
+                    </div>
+                    <div class="col-md-1">
+                        <label for="prioridad" class="form-label">
+                            <i class="fas fa-flag me-1"></i>Prioridad
+                        </label>
+                        <select name="prioridad" id="prioridad" class="form-select" required>
+                            {% for value, label in prioridad_choices %}
+                            <option value="{{ value }}" {% if edit_articulo and edit_articulo.prioridad == value %}selected{% elif not edit_articulo and value == 3 %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2 mt-3">
+                    {% if edit_articulo %}
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-save me-2"></i>Guardar Cambios
+                    </button>
+                    <a href="{% url 'articulos_microsip:index' %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>Cancelar
+                    </a>
+                    {% else %}
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i>Agregar Artículo
+                    </button>
+                    <button type="reset" class="btn btn-outline-secondary">
+                        <i class="fas fa-undo me-2"></i>Limpiar
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card fade-in" style="animation-delay: 0.1s;">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Lista de Artículos Microsip
+                </h5>
+                <span class="badge bg-primary fs-6">
+                    <i class="fas fa-database me-1"></i>{{ articulos|length }} registros
+                </span>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if articulos %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                            <th><i class="fas fa-key me-1"></i>Clave</th>
+                            <th><i class="fas fa-align-left me-1"></i>Descripción</th>
+                            <th><i class="fas fa-user-tie me-1"></i>Cliente PT</th>
+                            <th><i class="fas fa-ruler me-1"></i>Unidad</th>
+                            <th><i class="fas fa-layer-group me-1"></i>Grupo</th>
+                            <th><i class="fas fa-weight me-1"></i>Peso/Cant</th>
+                            <th><i class="fas fa-boxes me-1"></i>Stock</th>
+                            <th><i class="fas fa-flag me-1"></i>Prioridad</th>
+                            <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for articulo in articulos %}
+                        <tr>
+                            <td><span class="badge bg-secondary">#{{ articulo.id }}</span></td>
+                            <td><strong>{{ articulo.clave }}</strong></td>
+                            <td>{{ articulo.descripcion|truncatechars:25 }}</td>
+                            <td>{{ articulo.cliente.nombre|default:"—" }}</td>
+                            <td>{{ articulo.get_unidad_medida_display }}</td>
+                            <td>{{ articulo.get_grupo_display }}</td>
+                            <td>{{ articulo.peso_cantidad_pieza }}</td>
+                            <td>
+                                {% if articulo.stock > 0 %}
+                                <span class="badge bg-success">{{ articulo.stock }}</span>
+                                {% else %}
+                                <span class="badge bg-danger">{{ articulo.stock }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-{% if articulo.prioridad == 1 %}danger{% elif articulo.prioridad == 2 %}warning{% else %}success{% endif %}">
+                                    {{ articulo.get_prioridad_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1">
+                                    <a href="{% url 'articulos_microsip:index' %}?edit={{ articulo.id }}" 
+                                       class="btn btn-sm btn-warning"
+                                       data-bs-toggle="tooltip" 
+                                       title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <form method="post" class="d-inline" onsubmit="return confirm('¿Está seguro de eliminar este artículo?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="articulo_id" value="{{ articulo.id }}">
+                                        <button type="submit" 
+                                                class="btn btn-sm btn-danger"
+                                                data-bs-toggle="tooltip" 
+                                                title="Eliminar">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-barcode"></i>
+                <h5>No hay artículos registrados</h5>
+                <p class="text-muted">Comienza agregando tu primer artículo</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Form validation
+    (function() {
+        'use strict';
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+});
+</script>
+{% endblock %}

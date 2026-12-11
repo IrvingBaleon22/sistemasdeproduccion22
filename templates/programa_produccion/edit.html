@@ -1,0 +1,107 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Editar Programación - {{ programacion }}{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-edit"></i> Editar {{ programacion }}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Editar Programación #{{ programacion.id }}
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.pedido.label }} *</label>
+                                {{ form.pedido }}
+                                {% if form.pedido.errors %}
+                                    <div class="text-danger">{{ form.pedido.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.maquina.label }} *</label>
+                                {{ form.maquina }}
+                                {% if form.maquina.errors %}
+                                    <div class="text-danger">{{ form.maquina.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.odp_bb.label }}</label>
+                                {{ form.odp_bb }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.cavidades.label }}</label>
+                                {{ form.cavidades }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.ciclo_segundos.label }}</label>
+                                {{ form.ciclo_segundos }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.fecha_pedido_recibo.label }}</label>
+                                {{ form.fecha_pedido_recibo }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">{{ form.fecha_inicio.label }}</label>
+                                {{ form.fecha_inicio }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">{{ form.fecha_termino.label }}</label>
+                                {{ form.fecha_termino }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">{{ form.fecha_requerido.label }}</label>
+                                {{ form.fecha_requerido }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">{{ form.cantidad_ordenada.label }}</label>
+                                {{ form.cantidad_ordenada }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">{{ form.cantidad_producida.label }}</label>
+                                {{ form.cantidad_producida }}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">{{ form.estado.label }}</label>
+                                {{ form.estado }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">{{ form.operador_asignado.label }}</label>
+                                {{ form.operador_asignado }}
+                                <datalist id="listaOperadoresProg">{% for nombre in operadores_catalogo %}<option value="{{ nombre }}">{% endfor %}</datalist>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-bold">{{ form.notas.label }}</label>
+                                {{ form.notas }}
+                                {% if form.notas.errors %}
+                                    <div class="text-danger">{{ form.notas.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-4">
+                            <div class="col-12 text-end">
+                                <a href="{% url 'programa_produccion:index' %}" class="btn btn-secondary me-2">
+                                    <i class="fas fa-arrow-left me-1"></i>Volver
+                                </a>
+                                <button type="submit" class="btn btn-warning btn-lg">
+                                    <i class="fas fa-save me-1"></i>Actualizar Programación
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

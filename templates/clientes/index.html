@@ -1,0 +1,231 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Clientes - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-users me-2"></i>Gestión de Clientes
+{% endblock %}
+
+{% block breadcrumb %}Clientes{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Form Card -->
+    <div class="card mb-4 fade-in">
+        <div class="card-header">
+            <h5 class="mb-0">
+                <i class="fas {% if edit_cliente %}fa-edit{% else %}fa-user-plus{% endif %} me-2"></i>
+                {% if edit_cliente %}Editar Cliente{% else %}Nuevo Cliente{% endif %}
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" id="clienteForm" class="needs-validation" novalidate>
+                {% csrf_token %}
+                <input type="hidden" name="action" value="{% if edit_cliente %}edit{% else %}create{% endif %}">
+                {% if edit_cliente %}
+                <input type="hidden" name="cliente_id" value="{{ edit_cliente.id }}">
+                {% endif %}
+                
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input type="text" 
+                                   name="nombre" 
+                                   id="nombre" 
+                                   class="form-control" 
+                                   required 
+                                   placeholder="Ingrese el nombre del cliente"
+                                   value="{{ edit_cliente.nombre|default:'' }}"
+                                   minlength="2"
+                                   maxlength="200">
+                            <label for="nombre">
+                                <i class="fas fa-building me-2"></i>Nombre del Cliente
+                            </label>
+                            <div class="invalid-feedback">Por favor, ingrese un nombre válido (mínimo 2 caracteres).</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <select name="clasificacion" id="clasificacion" class="form-select" required>
+                                {% for value, label in clasificacion_choices %}
+                                <option value="{{ value }}" {% if edit_cliente and edit_cliente.clasificacion == value %}selected{% elif not edit_cliente and value == 'C' %}selected{% endif %}>
+                                    {{ label }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <label for="clasificacion">
+                                <i class="fas fa-tags me-2"></i>Clasificación
+                            </label>
+                            <div class="invalid-feedback">Por favor, seleccione una clasificación.</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="d-flex gap-2 mt-4">
+                    {% if edit_cliente %}
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-save me-2"></i>Guardar Cambios
+                    </button>
+                    <a href="{% url 'clientes:index' %}" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>Cancelar
+                    </a>
+                    {% else %}
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Guardar Cliente
+                    </button>
+                    <button type="reset" class="btn btn-outline-secondary">
+                        <i class="fas fa-undo me-2"></i>Limpiar
+                    </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="card fade-in" style="animation-delay: 0.1s;">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Lista de Clientes
+                </h5>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="form-control" placeholder="Buscar cliente..." id="searchInput">
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            {% if clientes %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="clientesTable">
+                    <thead>
+                        <tr>
+                            <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                            <th><i class="fas fa-building me-1"></i>Nombre</th>
+                            <th><i class="fas fa-tag me-1"></i>Clasificación</th>
+                            <th><i class="fas fa-cogs me-1"></i>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cliente in clientes %}
+                        <tr class="cliente-row">
+                            <td>
+                                <span class="badge bg-secondary">#{{ cliente.id }}</span>
+                            </td>
+                            <td>
+                                <strong>{{ cliente.nombre }}</strong>
+                            </td>
+                            <td>
+                                <span class="badge {% if cliente.clasificacion == 'A' %}bg-success{% elif cliente.clasificacion == 'B' %}bg-info{% else %}bg-secondary{% endif %}">
+                                    <i class="fas {% if cliente.clasificacion == 'A' %}fa-star{% elif cliente.clasificacion == 'B' %}fa-star-half-alt{% else %}fa-circle{% endif %} me-1"></i>
+                                    {{ cliente.get_clasificacion_display }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <a href="{% url 'clientes:index' %}?edit={{ cliente.id }}" 
+                                       class="btn btn-sm btn-warning"
+                                       data-bs-toggle="tooltip" 
+                                       title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <form method="post" class="d-inline" onsubmit="return confirm('¿Está seguro de eliminar este cliente?');">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="cliente_id" value="{{ cliente.id }}">
+                                        <button type="submit" 
+                                                class="btn btn-sm btn-danger"
+                                                data-bs-toggle="tooltip" 
+                                                title="Eliminar">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if clientes.paginator %}
+            <div class="card-footer bg-transparent">
+                <nav aria-label="Paginación de clientes">
+                    <ul class="pagination justify-content-center mb-0">
+                        {% if clientes.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1">Primera</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ clientes.previous_page_number }}">Anterior</a>
+                        </li>
+                        {% endif %}
+                        
+                        <li class="page-item active">
+                            <span class="page-link">Página {{ clientes.number }} de {{ clientes.paginator.num_pages }}</span>
+                        </li>
+                        
+                        {% if clientes.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ clientes.next_page_number }}">Siguiente</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ clientes.paginator.num_pages }}">Última</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            {% endif %}
+            
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-users-slash"></i>
+                <h5>No hay clientes registrados</h5>
+                <p class="text-muted">Comienza agregando tu primer cliente</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Search functionality
+    document.getElementById('searchInput').addEventListener('keyup', function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = document.querySelectorAll('.cliente-row');
+        
+        rows.forEach(row => {
+            const nombre = row.querySelector('strong').textContent.toLowerCase();
+            const id = row.querySelector('.badge').textContent.toLowerCase();
+            
+            if (nombre.includes(searchTerm) || id.includes(searchTerm)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+    
+    // Form validation
+    (function() {
+        'use strict';
+        const forms = document.querySelectorAll('.needs-validation');
+        Array.prototype.slice.call(forms).forEach(function(form) {
+            form.addEventListener('submit', function(event) {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    })();
+</script>
+{% endblock %}
+

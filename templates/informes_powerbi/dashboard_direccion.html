@@ -1,0 +1,5 @@
+{% extends 'sistema_almacen/base.html' %}
+{% block title %}Dashboard Alta Dirección | Everest{% endblock %}
+{% block page_title %}<i class="fas fa-gauge-high" style="color:#3b82f6"></i> Dashboard Alta Dirección{% endblock %}
+{% block breadcrumb %}<a href="{% url 'reportes_index' %}">Reportes</a> / Dashboard Alta Dirección{% endblock %}
+{% block content %}{% include 'informes_powerbi/_dashboard_body.html' %}{% endblock %}

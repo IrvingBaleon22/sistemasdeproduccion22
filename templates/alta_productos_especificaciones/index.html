@@ -1,0 +1,545 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Alta de Productos PT y Especificaciones - SISTEMA DE PRODUCCION EVEREST{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-file-alt me-2"></i>Alta de Productos PT y Especificaciones
+{% endblock %}
+
+{% block breadcrumb %}Productos{% endblock %}
+
+{% block extra_css %}
+<style>
+.pt-filtros{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.75rem 1rem;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+.pt-filtros .pt-buscar{flex:1 1 280px;min-width:220px}
+.pt-filtros .form-select{width:auto;min-width:150px}
+.pt-scroll{max-height:65vh;overflow:auto;scroll-behavior:smooth}
+.pt-scroll table{margin-bottom:0}
+.pt-scroll thead th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 #cbd5e1}
+.pt-scroll-import{max-height:40vh}
+.pt-vacio{display:none;padding:2rem;text-align:center;color:#64748b}
+.pt-conteo{font-size:.85rem;color:#475569;white-space:nowrap}
+.pt-item[hidden]{display:none}
+.pt-specs{background:#fff;border:1px solid #e2e8f0;border-radius:.375rem;overflow:hidden}
+.pt-specs table{font-size:.85rem;margin-bottom:0}
+.pt-specs thead th{position:static;background:#f1f5f9;box-shadow:none;white-space:nowrap}
+.pt-specs tr.pt-editando>td{background:#dcfce7}
+.pt-specs tr.pt-marcada>td{background:#eff6ff}
+.pt-barra{display:none;align-items:center;gap:.75rem;padding:.5rem 1rem;background:#1e40af;color:#fff;position:sticky;top:0;z-index:5}
+.pt-barra.activa{display:flex}
+mark.pt-hit{background:#fde68a;padding:0 .1em;border-radius:2px}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Fuente maestra -->
+    <div class="alert alert-info d-flex align-items-start gap-3 shadow-sm fade-in">
+        <i class="fas fa-database fa-2x mt-1"></i>
+        <div>
+            <h5 class="alert-heading mb-1">Catálogo maestro de artículos</h5>
+            <div>
+                Este módulo mantiene un <strong>catálogo técnico de Productos PT independiente de Existencias/Lotes</strong>.
+                Los artículos que se cargan desde lotes de existencia <strong>no se incorporan automáticamente</strong> aquí.
+                Aquí únicamente se agregan y mantienen sus <strong>especificaciones técnicas</strong>.
+            </div>
+        </div>
+    </div>
+
+    <!-- Artículos existentes -->
+    <div class="card mb-4 fade-in" style="animation-delay: 0.1s;">
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="mb-0"><i class="fas fa-boxes me-2"></i>Productos PT registrados</h5>
+                <span class="badge bg-light text-dark fs-6">
+                    <i class="fas fa-database me-1"></i>{{ articulos|length }} Productos PT
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            {% if articulos %}
+            <div class="pt-filtros" id="ptFiltros">
+                <div class="input-group pt-buscar">
+                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                    <input type="search" class="form-control" id="ptBuscar" autocomplete="off"
+                           placeholder="Buscar por clave, descripción, máquina, color, molde o línea…">
+                </div>
+                <select class="form-select" id="ptFiltroUM" aria-label="Filtrar por UM"><option value="">Todas las UM</option></select>
+                <select class="form-select" id="ptFiltroGrupo" aria-label="Filtrar por grupo"><option value="">Todos los grupos</option></select>
+                <select class="form-select" id="ptFiltroSpec" aria-label="Filtrar por especificación">
+                    <option value="">Con y sin especificación</option>
+                    <option value="con">Solo con especificación</option>
+                    <option value="sin">Solo sin especificación</option>
+                </select>
+                <button type="button" class="btn btn-outline-secondary" id="ptLimpiar"><i class="fas fa-eraser me-1"></i>Limpiar</button>
+                <span class="pt-conteo" id="ptConteo" aria-live="polite"></span>
+            </div>
+            <div class="pt-barra" id="ptBarra">
+                <i class="fas fa-check-square"></i>
+                <span id="ptSelConteo">0 seleccionadas</span>
+                <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#modalBulk"><i class="fas fa-pen me-1"></i>Modificar seleccionadas</button>
+                <button type="button" class="btn btn-sm btn-outline-light" id="ptSelLimpiar">Quitar selección</button>
+            </div>
+            <div class="table-responsive pt-scroll" id="ptScroll">
+                <table class="table table-hover align-middle" id="ptTabla">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:18%;">Clave PT</th>
+                            <th style="width:40%;">Descripción</th>
+                            <th style="width:10%;">UM</th>
+                            <th style="width:12%;">Grupo</th>
+                            <th style="width:10%;">Especificaciones</th>
+                            <th style="width:10%;">Acción</th>
+                        </tr>
+                    </thead>
+                    {% for articulo in articulos %}
+                    <tbody class="pt-item"
+                           data-um="{{ articulo.unidad_medida }}"
+                           data-grupo="{{ articulo.get_grupo_display }}"
+                           data-spec="{% if articulo.producto_pt.especificaciones_count %}con{% else %}sin{% endif %}"
+                           data-search="{{ articulo.clave }} {{ articulo.descripcion }} {{ articulo.get_grupo_display }}{% for esp in articulo.producto_pt.especificaciones_list %} {{ esp.maquina }} {{ esp.color }} {{ esp.molde }} {{ esp.linea }}{% endfor %}">
+                        <tr>
+                            <td>
+                                <strong class="pt-clave">{{ articulo.clave }}</strong>
+                                <div class="small text-muted">
+                                    <i class="fas fa-link me-1"></i>Producto PT registrado
+                                </div>
+                            </td>
+                            <td class="pt-desc">{{ articulo.descripcion }}</td>
+                            <td><span class="badge bg-secondary">{{ articulo.unidad_medida }}</span></td>
+                            <td>{{ articulo.get_grupo_display }}</td>
+                            <td>
+                                {% if articulo.producto_pt.especificaciones_count %}
+                                <span class="badge bg-success">
+                                    {{ articulo.producto_pt.especificaciones_count }}
+                                </span>
+                                {% else %}
+                                <span class="badge bg-warning text-dark">Sin especificación</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% if articulo.pk %}?add_especificacion={{ articulo.pk }}{% else %}?add_producto={{ articulo.producto_pt.pk }}{% endif %}#form-especificacion"
+                                   class="btn btn-sm btn-success">
+                                    <i class="fas fa-plus me-1"></i>Especificar
+                                </a>
+                            </td>
+                        </tr>
+
+                        {% if articulo.producto_pt.especificaciones_list %}
+                        <tr class="table-light">
+                            <td colspan="6" class="py-2 px-3">
+                                <div class="small fw-bold mb-1"><i class="fas fa-tools me-1"></i>Especificaciones de {{ articulo.clave }}</div>
+                                <div class="pt-specs table-responsive">
+                                    <table class="table table-sm table-hover align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th style="width:32px;"><input type="checkbox" class="form-check-input pt-sel-todas" title="Seleccionar todas las de este producto"></th>
+                                                <th>Máquina</th><th>Color</th><th>Molde</th><th class="text-end">Ciclo</th>
+                                                <th class="text-end">Cav.</th><th class="text-end">Peso</th><th class="text-end">Peso ±</th>
+                                                <th>Estado</th><th style="width:90px;">Acción</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for esp in articulo.producto_pt.especificaciones_list %}
+                                            <tr class="{% if edit_especificacion and edit_especificacion.id == esp.id %}pt-editando{% endif %}">
+                                                <td><input type="checkbox" class="form-check-input pt-sel" name="ids" value="{{ esp.id }}" form="bulkForm"></td>
+                                                <td>{{ esp.maquina|default:"Sin máquina" }}</td>
+                                                <td>{{ esp.color|default:"—" }}</td>
+                                                <td>{{ esp.molde|default:"—" }}</td>
+                                                <td class="text-end">{{ esp.ciclo|floatformat:"-2" }}</td>
+                                                <td class="text-end">{{ esp.cavidades }}</td>
+                                                <td class="text-end">{{ esp.peso|floatformat:"-2" }}</td>
+                                                <td class="text-end">{{ esp.peso_tolerancia|floatformat:"-2" }}</td>
+                                                <td><span class="badge {% if esp.estado == 'Activo' %}bg-success{% else %}bg-secondary{% endif %}">{{ esp.estado }}</span></td>
+                                                <td>
+                                                    <a href="?edit_especificacion={{ esp.id }}#form-especificacion" class="btn btn-sm btn-outline-primary" title="Modificar esta especificación">
+                                                        <i class="fas fa-edit me-1"></i>Editar
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                    {% endfor %}
+                </table>
+                <div class="pt-vacio" id="ptVacio"><i class="fas fa-search fa-2x mb-2 d-block"></i>Ningún Producto PT coincide con los filtros.</div>
+            </div>
+            {% else %}
+            <div class="empty-state p-5 text-center">
+                <i class="fas fa-box-open fa-3x mb-3"></i>
+                <h5>No hay artículos en el catálogo maestro</h5>
+                <p class="text-muted mb-0">Aquí solo aparecen Productos PT registrados en este catálogo técnico. La carga de Existencias/Lotes no los crea.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+{% if productos_importados %}
+<div class="card mb-4 fade-in border-warning">
+    <div class="card-header bg-warning text-dark">
+        <h5 class="mb-0"><i class="fas fa-file-import me-2"></i>Especificaciones cargadas desde Especificaciones.csv</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="alert alert-warning m-3 mb-0">Estas claves están en el archivo de especificaciones, pero todavía no existen en Artículos Microsip. Se conservaron como Producto PT técnico y no se creó un artículo Microsip automáticamente.</div>
+        <div class="table-responsive pt-scroll pt-scroll-import">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light"><tr><th>Clave PT</th><th>Descripción</th><th>Especificaciones</th></tr></thead>
+                {% for producto in productos_importados %}
+                <tbody class="pt-item pt-item-import" data-search="{{ producto.clave }} {{ producto.descripcion }}{% for esp in producto.especificaciones.all %} {{ esp.maquina }} {{ esp.color }}{% endfor %}">
+                    <tr><td><strong>{{ producto.clave }}</strong></td><td>{{ producto.descripcion }}</td><td><span class="badge bg-success">{{ producto.especificaciones.all|length }}</span></td></tr>
+                    <tr class="table-light"><td colspan="3" class="py-2 px-4"><div class="small"><strong>Detalle:</strong> {% for esp in producto.especificaciones.all %}<span class="badge bg-info text-dark ms-1">{{ esp.maquina|default:"Sin máquina" }}{% if esp.color %} · {{ esp.color }}{% endif %} · {{ esp.peso_pieza }} g</span>{% endfor %}</div></td></tr>
+                </tbody>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+    <!-- Formulario de especificación -->
+    {% if producto_para_especificacion or edit_especificacion %}
+    <div id="form-especificacion" class="card mb-4 fade-in border-success" style="animation-delay: 0.2s;">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <i class="fas {% if edit_especificacion %}fa-edit{% else %}fa-plus-circle{% endif %} me-2"></i>
+                {% if edit_especificacion %}Editar Especificación PT{% else %}Agregar Especificación PT{% endif %}
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if edit_especificacion %}
+                {% with articulo=edit_especificacion.articulo_maestro producto=edit_especificacion.producto_pt %}
+                <div class="alert alert-light border mb-4">
+                    <div class="row g-3">
+                        <div class="col-md-4"><strong>Clave:</strong> {{ articulo.clave|default:producto.clave }}</div>
+                        <div class="col-md-5"><strong>Artículo:</strong> {{ articulo.descripcion|default:producto.descripcion }}</div>
+                        <div class="col-md-3"><strong>UM:</strong> {{ articulo.unidad_medida|default:producto.unidad_medida }}</div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="fas fa-lock me-1"></i>Datos heredados del catálogo maestro Microsip.</div>
+                </div>
+                {% endwith %}
+            {% else %}
+                <div class="alert alert-light border mb-4">
+                    <div class="row g-3">
+                        <div class="col-md-4"><strong>Clave:</strong> {{ producto_para_especificacion.clave }}</div>
+                        <div class="col-md-5"><strong>Artículo:</strong> {{ producto_para_especificacion.articulo_maestro.descripcion }}</div>
+                        <div class="col-md-3"><strong>UM:</strong> {{ producto_para_especificacion.articulo_maestro.unidad_medida }}</div>
+                    </div>
+                    <div class="small text-muted mt-2"><i class="fas fa-lock me-1"></i>Datos heredados del catálogo maestro Microsip.</div>
+                </div>
+            {% endif %}
+
+            {% if edit_especificacion and edit_hermanas|length > 1 %}
+            <div class="mb-4">
+                <label class="form-label fw-bold"><i class="fas fa-list me-1"></i>Especificación a modificar (de este producto)</label>
+                <select class="form-select" onchange="if(this.value){location.href='?edit_especificacion='+this.value+'#form-especificacion';}">
+                    {% for h in edit_hermanas %}
+                    <option value="{{ h.id }}" {% if h.id == edit_especificacion.id %}selected{% endif %}>
+                        {{ h.maquina|default:"Sin máquina" }} · {{ h.color|default:"sin color" }} · {{ h.molde|default:"sin molde" }} · ciclo {{ h.ciclo|floatformat:"-2" }} · {{ h.cavidades }} cav. · {{ h.peso|floatformat:"-2" }} g
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'alta_productos_especificaciones:index' %}" class="needs-validation" novalidate>
+                {% csrf_token %}
+                {% if edit_especificacion %}
+                <input type="hidden" name="action" value="edit_especificacion">
+                <input type="hidden" name="especificacion_id" value="{{ edit_especificacion.id }}">
+                {% with articulo=edit_especificacion.articulo_maestro %}
+                <input type="hidden" name="articulo_id" value="{{ articulo.pk|default_if_none:'' }}">
+                {% endwith %}
+                {% else %}
+                <input type="hidden" name="action" value="create_especificacion">
+                <input type="hidden" name="articulo_id" value="{{ producto_para_especificacion.articulo_maestro.pk|default_if_none:'' }}">
+                <input type="hidden" name="producto_id" value="{{ producto_para_especificacion.pk }}">
+                {% endif %}
+
+                <h6 class="border-bottom pb-2 mb-3 text-primary"><i class="fas fa-info-circle me-2"></i>Información técnica</h6>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Máquina</label>
+                        <input type="text" class="form-control" name="maquina" value="{{ edit_especificacion.maquina|default:'' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Color</label>
+                        <input type="text" class="form-control" name="color" value="{{ edit_especificacion.color|default:'' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Peso ±</label>
+                        <input type="number" step="0.01" class="form-control" name="peso_tolerancia" value="{{ edit_especificacion.peso_tolerancia|default:'0' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select" name="estado">
+                            <option value="Activo" {% if edit_especificacion.estado == 'Activo' or not edit_especificacion %}selected{% endif %}>Activo</option>
+                            <option value="Inactivo" {% if edit_especificacion.estado == 'Inactivo' %}selected{% endif %}>Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <h6 class="border-bottom pb-2 mb-3 mt-4 text-success"><i class="fas fa-box me-2"></i>Materia Prima</h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Materia Prima</label>
+                        <input type="text" class="form-control" name="materia_prima" value="{{ edit_especificacion.materia_prima|default:'' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Nombre MP</label>
+                        <input type="text" class="form-control" name="nombre_mp" value="{{ edit_especificacion.nombre_mp|default:'' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Tipo MP</label>
+                        <select class="form-select" name="tipo_mp">
+                            {% for value, label in tipo_mp_choices %}
+                            <option value="{{ value }}" {% if edit_especificacion.tipo_mp == value or not edit_especificacion and value == 'PP' %}selected{% endif %}>{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-3 mt-2">
+                    <div class="col-md-6">
+                        <label class="form-label">Notas</label>
+                        <textarea class="form-control" name="notas" rows="2">{{ edit_especificacion.notas|default:'' }}</textarea>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Piezas Empaque</label>
+                        <input type="number" class="form-control" name="piezas_empaque" value="{{ edit_especificacion.piezas_empaque|default:'0' }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Pigmento Gr X Kilo</label>
+                        <input type="number" step="0.01" class="form-control" name="pigmento_gr_x_kilo" value="{{ edit_especificacion.pigmento_gr_x_kilo|default:'0' }}">
+                    </div>
+                </div>
+
+                <h6 class="border-bottom pb-2 mb-3 mt-4 text-warning"><i class="fas fa-industry me-2"></i>Producción</h6>
+                <div class="row g-3">
+                    <div class="col-md-3"><label class="form-label">Ciclo</label><input type="number" step="0.01" class="form-control" name="ciclo" value="{{ edit_especificacion.ciclo|default:'0' }}"></div>
+                    <div class="col-md-3"><label class="form-label">Cavidades</label><input type="number" class="form-control" name="cavidades" value="{{ edit_especificacion.cavidades|default:'0' }}"></div>
+                    <div class="col-md-3"><label class="form-label">Peso</label><input type="number" step="0.01" class="form-control" name="peso" value="{{ edit_especificacion.peso|default:'0' }}"></div>
+                    <div class="col-md-3"><label class="form-label">Tiempo Mezclado</label><input type="number" step="0.01" class="form-control" name="tiempo_mezclado" value="{{ edit_especificacion.tiempo_mezclado|default:'0' }}"></div>
+                </div>
+                <div class="row g-3 mt-2">
+                    <div class="col-md-3"><label class="form-label">Tiempo Soplado</label><input type="number" step="0.01" class="form-control" name="tiempo_soplado" value="{{ edit_especificacion.tiempo_soplado|default:'0' }}"></div>
+                    <div class="col-md-3"><label class="form-label">Peso Pieza</label><input type="number" step="0.0001" class="form-control" name="peso_pieza" value="{{ edit_especificacion.peso_pieza|default:'0' }}"></div>
+                    <div class="col-md-3"><label class="form-label">T. Mezclado</label><input type="text" class="form-control" name="t_mezclado" value="{{ edit_especificacion.t_mezclado|default:'' }}"></div>
+                </div>
+
+                <h6 class="border-bottom pb-2 mb-3 mt-4 text-info"><i class="fas fa-shapes me-2"></i>Molde y Accesorios</h6>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Molde del catálogo</label>
+                        <select class="form-select" name="molde_catalogo" id="molde_catalogo">
+                            <option value="">-- Seleccionar molde --</option>
+                            {% for molde_item in moldes %}
+                            <option value="{{ molde_item.id }}" data-clave="{{ molde_item.clave }}" data-desc="{{ molde_item.descripcion|escape }}" {% if edit_especificacion.molde_catalogo_id == molde_item.id %}selected{% endif %}>
+                                {{ molde_item.clave }} · {{ molde_item.familia }} · {{ molde_item.descripcion|truncatechars:75 }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <input type="hidden" name="molde" id="molde_legacy" value="{{ edit_especificacion.molde|default:'' }}">
+                        <small class="text-muted">La selección proviene del catálogo maestro de Moldes.</small>
+                    </div>
+                    <div class="col-md-4"><label class="form-label">D.Molino</label><input type="text" class="form-control" name="d_molino" value="{{ edit_especificacion.d_molino|default:'' }}"></div>
+                    <div class="col-md-4"><label class="form-label">Accesorios</label><input type="text" class="form-control" name="accesorios" value="{{ edit_especificacion.accesorios|default:'' }}"></div>
+                </div>
+
+                <h6 class="border-bottom pb-2 mb-3 mt-4 text-secondary"><i class="fas fa-layer-group me-2"></i>Línea y Grupo</h6>
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label">Línea</label><input type="text" class="form-control" name="linea" value="{{ edit_especificacion.linea|default:'' }}"></div>
+                    <div class="col-md-6"><label class="form-label">Grupo</label><input type="text" class="form-control" name="grup" value="{{ edit_especificacion.grup|default:'' }}"></div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-save me-2"></i>{% if edit_especificacion %}Guardar Cambios{% else %}Guardar Especificación{% endif %}
+                    </button>
+                    <a href="{% url 'alta_productos_especificaciones:index' %}" class="btn btn-secondary ms-2"><i class="fas fa-times me-2"></i>Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+<!-- Modificar varias especificaciones a la vez -->
+<div class="modal fade" id="modalBulk" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <form method="post" id="bulkForm" action="{% url 'alta_productos_especificaciones:index' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="bulk_edit_especificaciones">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title"><i class="fas fa-pen me-2"></i>Modificar <span id="ptModalConteo">0</span> especificación(es)</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info py-2 small">Llena <strong>solo los campos que quieras cambiar</strong>; los que dejes vacíos no se tocan en ninguna de las seleccionadas.</div>
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Máquina</label><input type="text" class="form-control" name="bulk_maquina"></div>
+            <div class="col-md-4"><label class="form-label">Color</label><input type="text" class="form-control" name="bulk_color"></div>
+            <div class="col-md-4"><label class="form-label">Estado</label>
+              <select class="form-select" name="bulk_estado"><option value="">— No cambiar —</option><option>Activo</option><option>Inactivo</option></select></div>
+            <div class="col-md-4"><label class="form-label">Materia Prima</label><input type="text" class="form-control" name="bulk_materia_prima"></div>
+            <div class="col-md-4"><label class="form-label">Nombre MP</label><input type="text" class="form-control" name="bulk_nombre_mp"></div>
+            <div class="col-md-4"><label class="form-label">Tipo MP</label>
+              <select class="form-select" name="bulk_tipo_mp"><option value="">— No cambiar —</option>{% for value, label in tipo_mp_choices %}<option value="{{ value }}">{{ value }}</option>{% endfor %}</select></div>
+            <div class="col-md-3"><label class="form-label">Ciclo</label><input type="number" step="0.01" class="form-control" name="bulk_ciclo"></div>
+            <div class="col-md-3"><label class="form-label">Cavidades</label><input type="number" class="form-control" name="bulk_cavidades"></div>
+            <div class="col-md-3"><label class="form-label">Peso</label><input type="number" step="0.01" class="form-control" name="bulk_peso"></div>
+            <div class="col-md-3"><label class="form-label">Peso ±</label><input type="number" step="0.01" class="form-control" name="bulk_peso_tolerancia"></div>
+            <div class="col-md-3"><label class="form-label">Peso Pieza</label><input type="number" step="0.0001" class="form-control" name="bulk_peso_pieza"></div>
+            <div class="col-md-3"><label class="form-label">Piezas Empaque</label><input type="number" class="form-control" name="bulk_piezas_empaque"></div>
+            <div class="col-md-3"><label class="form-label">Pigmento Gr X Kilo</label><input type="number" step="0.01" class="form-control" name="bulk_pigmento_gr_x_kilo"></div>
+            <div class="col-md-3"><label class="form-label">Tiempo Mezclado</label><input type="number" step="0.01" class="form-control" name="bulk_tiempo_mezclado"></div>
+            <div class="col-md-3"><label class="form-label">Tiempo Soplado</label><input type="number" step="0.01" class="form-control" name="bulk_tiempo_soplado"></div>
+            <div class="col-md-3"><label class="form-label">T. Mezclado</label><input type="text" class="form-control" name="bulk_t_mezclado"></div>
+            <div class="col-md-6"><label class="form-label">Molde del catálogo</label>
+              <select class="form-select" name="bulk_molde_catalogo"><option value="">— No cambiar —</option>
+                {% for molde_item in moldes %}<option value="{{ molde_item.id }}">{{ molde_item.clave }} · {{ molde_item.familia }} · {{ molde_item.descripcion|truncatechars:60 }}</option>{% endfor %}
+              </select></div>
+            <div class="col-md-3"><label class="form-label">D.Molino</label><input type="text" class="form-control" name="bulk_d_molino"></div>
+            <div class="col-md-3"><label class="form-label">Accesorios</label><input type="text" class="form-control" name="bulk_accesorios"></div>
+            <div class="col-md-6"><label class="form-label">Línea</label><input type="text" class="form-control" name="bulk_linea"></div>
+            <div class="col-md-6"><label class="form-label">Grupo</label><input type="text" class="form-control" name="bulk_grup"></div>
+            <div class="col-12"><label class="form-label">Notas</label><textarea class="form-control" name="bulk_notas" rows="2"></textarea></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Aplicar a las seleccionadas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const moldeSelect = document.getElementById('molde_catalogo');
+    const moldeLegacy = document.getElementById('molde_legacy');
+    if (moldeSelect && moldeLegacy) {
+        const syncMolde = () => { const opt = moldeSelect.options[moldeSelect.selectedIndex]; moldeLegacy.value = opt && opt.dataset ? (opt.dataset.clave || '') : ''; };
+        moldeSelect.addEventListener('change', syncMolde);
+        syncMolde();
+    }
+
+    // ---- Filtros y búsqueda de Productos PT (en el navegador, sin recargar) ----
+    (function () {
+        const buscar = document.getElementById('ptBuscar');
+        if (!buscar) return;
+        const selUM = document.getElementById('ptFiltroUM');
+        const selGrupo = document.getElementById('ptFiltroGrupo');
+        const selSpec = document.getElementById('ptFiltroSpec');
+        const btnLimpiar = document.getElementById('ptLimpiar');
+        const conteo = document.getElementById('ptConteo');
+        const vacio = document.getElementById('ptVacio');
+        const scroll = document.getElementById('ptScroll');
+        const principales = Array.from(document.querySelectorAll('#ptTabla .pt-item'));
+        const importados = Array.from(document.querySelectorAll('.pt-item-import'));
+        const KEY = 'ptFiltrosAlta';
+
+        // Normaliza: minúsculas y sin acentos, para que "molde" encuentre "MOLDE" y "linea" encuentre "Línea".
+        const norm = t => (t || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        principales.concat(importados).forEach(el => { el._txt = norm(el.dataset.search); });
+
+        // Llena los desplegables con los valores que existen realmente en la tabla.
+        const llenar = (sel, attr) => {
+            const vals = Array.from(new Set(principales.map(el => el.dataset[attr]).filter(Boolean)))
+                .sort((a, b) => a.localeCompare(b, 'es'));
+            vals.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+        };
+        llenar(selUM, 'um');
+        llenar(selGrupo, 'grupo');
+
+        function aplicar() {
+            const palabras = norm(buscar.value).split(/\s+/).filter(Boolean);
+            const um = selUM.value, grupo = selGrupo.value, spec = selSpec.value;
+            let visibles = 0;
+            principales.forEach(el => {
+                const ok = palabras.every(w => el._txt.includes(w))
+                    && (!um || el.dataset.um === um)
+                    && (!grupo || el.dataset.grupo === grupo)
+                    && (!spec || el.dataset.spec === spec);
+                el.hidden = !ok;
+                if (ok) visibles++;
+            });
+            importados.forEach(el => { el.hidden = !palabras.every(w => el._txt.includes(w)); });
+            conteo.textContent = 'Mostrando ' + visibles + ' de ' + principales.length;
+            vacio.style.display = visibles === 0 ? 'block' : 'none';
+            if (window.ptQuitarSeleccionOcultas) window.ptQuitarSeleccionOcultas();
+            if (scroll) scroll.scrollTop = 0;
+            try {
+                sessionStorage.setItem(KEY, JSON.stringify({ q: buscar.value, um: um, grupo: grupo, spec: spec }));
+            } catch (e) {}
+        }
+
+        let t;
+        buscar.addEventListener('input', () => { clearTimeout(t); t = setTimeout(aplicar, 120); });
+        [selUM, selGrupo, selSpec].forEach(s => s.addEventListener('change', aplicar));
+        btnLimpiar.addEventListener('click', () => {
+            buscar.value = ''; selUM.value = ''; selGrupo.value = ''; selSpec.value = '';
+            aplicar(); buscar.focus();
+        });
+
+        // Al volver de "Especificar"/"Editar" o de guardar, se conserva el filtro que tenía el usuario.
+        try {
+            const g = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+            if (g) { buscar.value = g.q || ''; selUM.value = g.um || ''; selGrupo.value = g.grupo || ''; selSpec.value = g.spec || ''; }
+        } catch (e) {}
+        aplicar();
+    })();
+
+    // ---- Selección de especificaciones (para "Modificar seleccionadas") ----
+    (function () {
+        const barra = document.getElementById('ptBarra');
+        if (!barra) return;
+        const conteo = document.getElementById('ptSelConteo');
+        const conteoModal = document.getElementById('ptModalConteo');
+        const checks = () => Array.from(document.querySelectorAll('.pt-sel'));
+        function refrescar() {
+            const n = checks().filter(c => c.checked).length;
+            conteo.textContent = n + (n === 1 ? ' seleccionada' : ' seleccionadas');
+            conteoModal.textContent = n;
+            barra.classList.toggle('activa', n > 0);
+            checks().forEach(c => c.closest('tr').classList.toggle("pt-marcada", c.checked));
+        }
+        document.addEventListener('change', e => {
+            if (e.target.classList.contains('pt-sel')) refrescar();
+            if (e.target.classList.contains('pt-sel-todas')) {
+                e.target.closest('.pt-specs').querySelectorAll('.pt-sel').forEach(c => { c.checked = e.target.checked; });
+                refrescar();
+            }
+        });
+        document.getElementById('ptSelLimpiar').addEventListener('click', () => {
+            checks().forEach(c => { c.checked = false; });
+            document.querySelectorAll('.pt-sel-todas').forEach(c => { c.checked = false; });
+            refrescar();
+        });
+        // Si el filtro oculta un producto, sus especificaciones dejan de estar seleccionadas.
+        window.ptQuitarSeleccionOcultas = function () {
+            checks().forEach(c => { if (c.checked && c.closest('.pt-item').hidden) c.checked = false; });
+            refrescar();
+        };
+        refrescar();
+    })();
+    document.querySelectorAll('.needs-validation').forEach(function(form) {
+        form.addEventListener('submit', function(event) {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        });
+    });
+});
+</script>
+{% endblock %}

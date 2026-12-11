@@ -1,0 +1,361 @@
+/* =========================================================
+   EVEREST / EEP - UI PRO
+   Se carga DESPUÉS de los estilos incrustados de base.html.
+   1. Estructura (shell): sidebar fijo + contenido sin solaparse
+   2. Sidebar: escritorio (colapsable) y móvil (cajón)
+   3. Tablas: corrige columna fantasma y saltos al hover
+   4. Tarjetas, cabecera de página y micro-interacciones
+   5. Tablero de estado de máquinas (dashboard)
+   ========================================================= */
+
+:root {
+    --sidebar-width: 272px;
+    --sidebar-collapsed: 76px;
+    --navbar-height: 64px;
+    --ui-border: #e2e8f0;
+    --ui-ink: #0f172a;
+    --ui-muted: #64748b;
+    --ui-surface: #ffffff;
+    --ui-soft: #f8fafc;
+    --ui-ok: #059669;
+    --ui-ok-soft: #d1fae5;
+    --ui-warn: #b45309;
+    --ui-warn-soft: #fef3c7;
+    --ui-bad: #dc2626;
+    --ui-bad-soft: #fee2e2;
+    --ui-idle: #475569;
+    --ui-idle-soft: #e2e8f0;
+}
+
+/* ---------- 1. SHELL ---------- */
+.app-shell { display: block; width: 100%; }
+
+.main-content {
+    display: block;
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    margin-left: var(--sidebar-width);
+    margin-top: var(--navbar-height);
+    padding: clamp(.9rem, 1.6vw, 1.75rem);
+    padding-bottom: 6rem;              /* espacio para el botón flotante del asistente */
+    transition: margin-left .3s ease;
+}
+.main-content.expanded { margin-left: var(--sidebar-collapsed); }
+.main-content.main-content--full { margin-left: 0; }
+
+/* Evita animaciones en la primera carga (al restaurar el estado del menú) */
+.sb-init .sidebar,
+.sb-init .main-content { transition: none !important; }
+
+/* ---------- 2. SIDEBAR ---------- */
+.sidebar {
+    width: var(--sidebar-width);
+    top: var(--navbar-height);
+    bottom: 0;
+    height: auto;
+    min-height: 0;
+    z-index: 1020;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    transition: width .3s ease, transform .3s ease;
+}
+.sidebar.collapsed { width: var(--sidebar-collapsed); }
+.sidebar .nav { flex-wrap: nowrap; }
+.sidebar .nav-link {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    white-space: nowrap;
+}
+.sidebar .nav-link i { width: 1.25rem; text-align: center; flex: 0 0 auto; }
+.sidebar .nav-link span { overflow: hidden; text-overflow: ellipsis; }
+.sidebar.collapsed .sidebar-header { padding: 1rem .5rem; justify-content: center; }
+.sidebar.collapsed .sidebar-header > span { display: none; }
+.sidebar.collapsed .nav-link:hover { transform: none; }
+
+.sidebar-overlay { top: var(--navbar-height); }
+
+/* Móvil / tablet: el menú es un cajón que se superpone; no empuja ni tapa nada al cerrarse */
+@media (max-width: 991.98px) {
+    .sidebar {
+        display: block !important;
+        width: min(300px, 86vw);
+        transform: translateX(-105%);
+        z-index: 1041;
+        box-shadow: none;
+        visibility: hidden;
+    }
+    .sidebar.show {
+        transform: translateX(0);
+        visibility: visible;
+        box-shadow: 0 25px 50px -12px rgba(15, 23, 42, .45);
+    }
+    .sidebar.collapsed { width: min(300px, 86vw); }
+    .sidebar.collapsed .nav-link span,
+    .sidebar.collapsed .sidebar-section-title,
+    .sidebar.collapsed .sidebar-header > span { display: initial; }
+    .sidebar.collapsed .nav-link { justify-content: flex-start; padding: .875rem 1rem !important; }
+
+    .sidebar-overlay { z-index: 1040; background: rgba(15, 23, 42, .55); }
+    body.sidebar-open { overflow: hidden; }
+
+    .main-content,
+    .main-content.expanded { margin-left: 0; }
+}
+
+/* ---------- 3. TABLAS ---------- */
+/* La barrita de hover se dibujaba con tr::before -> el navegador la trataba
+   como una celda extra y desfasaba todo el cuerpo una columna. */
+.table tbody tr::before { content: none !important; display: none !important; }
+.table tbody tr { position: static; }
+.table tbody tr:hover {
+    transform: none !important;
+    box-shadow: none !important;
+    background: #f1f6ff;
+}
+.table tbody tr:hover > td:first-child { box-shadow: inset 4px 0 0 var(--accent-blue, #3b82f6); }
+
+.table-responsive > table { width: 100%; min-width: 100%; }
+.table td, .table th { overflow-wrap: normal; word-break: normal; }
+.table td { overflow-wrap: break-word; }
+.table thead th::after { display: none; }
+.table thead th { position: static; }
+
+/* ---------- 4. TARJETAS / CABECERA ---------- */
+.card:hover { transform: none; }
+.card, .stat-card, .dashboard-card { min-width: 0; }
+
+.page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem 1rem;
+}
+.page-header > div:first-child { min-width: 0; flex: 1 1 260px; }
+.page-header > .d-flex { flex: 0 1 auto; }
+
+@media (max-width: 767.98px) {
+    .page-header { flex-direction: row; align-items: flex-start; }
+    .page-header > .d-flex { width: 100%; justify-content: flex-start !important; }
+    .page-header .btn { flex: 1 1 auto; }
+}
+
+/* Sin scroll horizontal accidental en ninguna vista */
+html, body { overflow-x: hidden; }
+.main-content > * { min-width: 0; }
+
+/* ---------- 5. TABLERO DE ESTADO DE MÁQUINAS ---------- */
+.mb-board {
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: 18px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px rgba(15, 23, 42, .06);
+    overflow: hidden;
+}
+
+.mb-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    padding: 1.15rem 1.5rem;
+    color: #fff;
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 62%, #4f46e5 100%);
+}
+.mb-head h5 { color: #fff; margin: 0 0 .15rem; font-weight: 800; font-size: 1.15rem; }
+.mb-head p { margin: 0; color: rgba(255, 255, 255, .8); font-size: .85rem; }
+.mb-counters { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.mb-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .4rem .85rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: #fff;
+}
+.mb-pill--ok { background: #10b981; }
+.mb-pill--bad { background: #ef4444; }
+
+.mb-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1rem;
+    padding: .9rem 1.5rem;
+    background: var(--ui-soft);
+    border-bottom: 1px solid var(--ui-border);
+}
+.mb-search { position: relative; flex: 1 1 240px; max-width: 360px; }
+.mb-search i {
+    position: absolute; left: .85rem; top: 50%;
+    transform: translateY(-50%); color: var(--ui-muted); pointer-events: none;
+}
+.mb-search input {
+    width: 100%;
+    padding: .55rem .9rem .55rem 2.4rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #fff;
+    font-size: .875rem;
+}
+.mb-search input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 .2rem rgba(59, 130, 246, .15); }
+
+.mb-filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mb-chip {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 999px;
+    padding: .38rem .9rem;
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.mb-chip:hover { border-color: #3b82f6; color: #1d4ed8; }
+.mb-chip.is-active { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+.mb-chip small { opacity: .8; margin-left: .25rem; font-weight: 700; }
+
+.mb-body { padding: 1.25rem 1.5rem 1.5rem; display: grid; gap: 1.5rem; }
+
+.mb-section-title {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin: 0 0 .85rem;
+    font-size: .82rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+.mb-section-title small {
+    font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ui-muted);
+}
+.mb-section-title--ok { color: var(--ui-ok); }
+.mb-section-title--bad { color: var(--ui-bad); }
+.mb-section-title .mb-count {
+    margin-left: auto; font-size: .75rem; color: var(--ui-muted); font-weight: 700; letter-spacing: 0;
+}
+
+.mb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+    gap: .9rem;
+}
+
+.mtile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    min-width: 0;
+    padding: 1rem 1.1rem 1rem 1.25rem;
+    background: #fff;
+    border: 1px solid var(--ui-border);
+    border-radius: 14px;
+    transition: box-shadow .2s ease, border-color .2s ease;
+}
+.mtile::before {
+    content: '';
+    position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px;
+    border-radius: 0 4px 4px 0;
+    background: var(--ui-idle);
+}
+.mtile:hover { border-color: #bfdbfe; box-shadow: 0 6px 18px rgba(30, 64, 175, .10); }
+.mtile--on::before { background: #10b981; }
+.mtile--warn::before { background: #f59e0b; }
+.mtile--idle::before { background: #94a3b8; }
+
+.mtile-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; }
+.mtile-name { margin: 0; font-size: 1rem; font-weight: 800; color: #1e3a8a; line-height: 1.25; overflow-wrap: anywhere; }
+.mtile-type { display: block; font-size: .74rem; color: var(--ui-muted); font-weight: 600; }
+
+.mstate {
+    flex: 0 0 auto;
+    max-width: 62%;
+    padding: .28rem .65rem;
+    border-radius: 999px;
+    font-size: .66rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    text-align: center;
+}
+.mstate--on { background: var(--ui-ok-soft); color: #047857; }
+.mstate--warn { background: var(--ui-warn-soft); color: var(--ui-warn); }
+.mstate--idle { background: var(--ui-idle-soft); color: var(--ui-idle); }
+
+.mtile-meta { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem .9rem; margin: 0; }
+.mtile-meta > div { min-width: 0; }
+.mtile-meta dt {
+    font-size: .66rem; font-weight: 700; letter-spacing: .05em;
+    text-transform: uppercase; color: var(--ui-muted); margin: 0 0 .1rem;
+}
+.mtile-meta dd { margin: 0; font-size: .85rem; font-weight: 600; color: #1e293b; overflow-wrap: anywhere; }
+.mtile-meta .is-wide { grid-column: 1 / -1; }
+.mtile-meta .is-empty { color: #94a3b8; font-weight: 500; }
+
+.mtile-note {
+    display: flex; gap: .5rem; align-items: flex-start;
+    margin: 0; padding: .55rem .7rem;
+    background: var(--ui-soft); border-radius: 10px;
+    font-size: .8rem; line-height: 1.4; color: #475569;
+    overflow-wrap: anywhere;
+}
+.mtile-note i { margin-top: .15rem; color: #94a3b8; }
+
+.mtile-progress { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.mtile-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #10b981, #34d399); }
+.mtile-progress-label { display: flex; justify-content: space-between; gap: .5rem; margin-top: .35rem; font-size: .76rem; font-weight: 700; color: #334155; }
+
+.mb-empty {
+    display: flex; flex-direction: column; align-items: center; gap: .4rem;
+    padding: 1.6rem 1rem; text-align: center;
+    color: var(--ui-muted); font-size: .9rem;
+    border: 1.5px dashed #cbd5e1; border-radius: 14px; background: var(--ui-soft);
+}
+.mb-empty i { font-size: 1.6rem; color: #94a3b8; }
+
+.mb-foot {
+    display: flex; flex-wrap: wrap; gap: .5rem;
+    padding: 1rem 1.5rem; border-top: 1px solid var(--ui-border); background: var(--ui-soft);
+}
+.mb-foot .btn { border-radius: 10px; font-weight: 700; }
+
+@media (max-width: 575.98px) {
+    .mb-head, .mb-toolbar, .mb-body, .mb-foot { padding-left: 1rem; padding-right: 1rem; }
+    .mb-search { max-width: none; flex-basis: 100%; }
+    .mb-filters { width: 100%; }
+    .mb-chip { flex: 1 1 auto; text-align: center; }
+    .mb-foot .btn { flex: 1 1 100%; }
+}
+
+/* Estadísticas superiores: números legibles en cualquier ancho */
+.stat-card { align-items: center; }
+.stat-content { min-width: 0; }
+.stat-content p { overflow-wrap: normal; word-break: normal; hyphens: auto; line-height: 1.3; }
+@media (max-width: 575.98px) { .stat-content p { font-size: .78rem; } }
+
+/* Tarjeta compacta: máquina sin pedido/ODT/producto -> solo estado + nota */
+.mtile--bare .mtile-meta { display: none; }
+.mtile--bare { gap: .6rem; }
+
+/* El atributo hidden debe ganar siempre a los display:flex/grid de arriba */
+[hidden] { display: none !important; }
+
+/* Contraste: títulos dentro de encabezados de tarjeta con fondo azul (sin bg-* propio) */
+.card-header:not([class*="bg-"]) :is(h1, h2, h3, h4, h5, h6) { color: #fff; }
+.card-header:not([class*="bg-"]) .text-muted,
+.card-header:not([class*="bg-"]) small { color: rgba(255, 255, 255, .82) !important; }
+
+/* El botón flotante del asistente no debe quedar sobre el menú móvil abierto */
+body.sidebar-open .ai-assistant-container { visibility: hidden; }

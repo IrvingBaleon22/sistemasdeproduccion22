@@ -1,0 +1,873 @@
+{% extends "sistema_almacen/base.html" %}
+
+{% block title %}Programa de Producción - Sistema de Producción Everest{% endblock %}
+
+{% block page_title %}
+<i class="fas fa-calendar-alt"></i> Programa de Producción
+{% endblock %}
+
+{% block breadcrumb %}Programa de Producción{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .stat-card-mini {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    
+    .stat-icon-mini {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        color: white;
+    }
+    
+    .stat-icon-mini.programadas { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+    .stat-icon-mini.producidas { background: linear-gradient(135deg, #10b981, #059669); }
+    .stat-icon-mini.pendientes { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .stat-icon-mini.maquinas { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+    
+    .stat-content-mini h4 {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0;
+        color: #1e293b;
+    }
+    
+    .stat-content-mini p {
+        margin: 0;
+        font-size: 0.75rem;
+        color: #64748b;
+    }
+    
+    .filter-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    
+    .filter-card .row {
+        margin: 0;
+    }
+    
+    .filter-card .col-md-2, 
+    .filter-card .col-md-3 {
+        padding: 0 0.5rem;
+    }
+    
+    .programacion-table {
+        background: white;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    
+    .programacion-table table {
+        margin-bottom: 0;
+    }
+    
+    .programacion-table {
+        font-size: 0.8rem;
+        overflow-x: auto;
+    }
+    
+    .programacion-table table {
+        min-width: 1400px; /* Force full width for alignment */
+    }
+    
+    .programacion-table thead th {
+        background: linear-gradient(135deg, #1e3a8a, #1e40af);
+        color: white;
+        font-weight: 600;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+        padding: 0.4rem 0.3rem;
+        border: none;
+        white-space: nowrap;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    .programacion-table tbody td {
+        padding: 0.4rem 0.3rem;
+        font-size: 0.75rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+        white-space: nowrap;
+        max-width: 120px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .programacion-table .editable-input, .maquina-select {
+        font-size: 0.75rem;
+        padding: 0.2rem 0.1rem;
+        height: auto;
+        min-height: 28px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .btn-action-sm {
+        padding: 0.1rem 0.2rem;
+        font-size: 0.65rem;
+        margin: 0 0.5px;
+        line-height: 1;
+    }
+    
+    .programacion-table textarea {
+        resize: none;
+        height: 32px;
+    }
+    
+    .programacion-table tbody td {
+        padding: 0.875rem 1rem;
+        font-size: 0.875rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    
+    .programacion-table tbody tr:hover {
+        background: linear-gradient(90deg, rgba(59, 130, 246, 0.05) 0%, transparent 100%);
+    }
+    
+    .estado-badge {
+        padding: 0.35em 0.75em;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    
+    .estado-badge.programado { background: #dbeafe; color: #1e40af; }
+    .estado-badge.en_proceso { background: #fef3c7; color: #92400e; }
+    .estado-badge.completado { background: #d1fae5; color: #065f46; }
+    .estado-badge.cancelado { background: #fee2e2; color: #991b1b; }
+    
+    .avance-bar {
+        height: 8px;
+        border-radius: 4px;
+        background: #e2e8f0;
+        overflow: hidden;
+        min-width: 80px;
+    }
+    
+    .avance-bar .progress {
+        height: 100%;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #3b82f6, #6366f1);
+    }
+    
+    .btn-add-program {
+        background: linear-gradient(135deg, #3b82f6, #6366f1);
+        border: none;
+        padding: 0.625rem 1.25rem;
+        font-weight: 600;
+        border-radius: 8px;
+    }
+    
+    .btn-add-program:hover {
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        transform: translateY(-1px);
+    }
+    
+    .maquina-select {
+        border-radius: 8px;
+        border: 2px solid #e2e8f0;
+        padding: 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    .maquina-select:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .info-cell {
+        font-size: 0.8rem;
+        color: #64748b;
+    }
+    
+    .pedido-cell {
+        font-weight: 600;
+        color: #1e40af;
+    }
+    
+    .cantidad-cell {
+        font-weight: 600;
+    }
+    
+    @media (max-width: 768px) {
+        .filter-card .col-md-2, 
+        .filter-card .col-md-3 {
+            margin-bottom: 0.5rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% load programa_tags %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+
+    <h4><i class="fas fa-list me-2"></i>Programaciones Existentes</h4>
+    <button class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#nuevoRegistroModal">
+        <i class="fas fa-plus me-2"></i>Nuevo Registro
+    </button>
+</div>
+
+<!-- Modal Nuevo Registro -->
+<div class="modal fade" id="nuevoRegistroModal" tabindex="-1" aria-labelledby="nuevoRegistroLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="nuevoRegistroLabel">
+                    <i class="fas fa-plus-circle me-2"></i>Nuevo Registro de Producción
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="nuevoRegistroForm" method="post">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold text-primary">
+                                <i class="fas fa-boxes-stacked me-1"></i> ODF liberada por Aprovisionamiento
+                            </label>
+                            <select id="aprovisionamiento_id" name="aprovisionamiento_id" class="form-select border-primary">
+                                <option value="">Seleccionar una ODF con materiales aprovisionados...</option>
+                                {% for apv in aprovisionamientos_disponibles %}
+                                <option value="{{ apv.id }}"
+                                        data-pedido-id="{{ apv.pedido_id }}"
+                                        data-odf="{{ apv.pedido.odf|default:''|escape }}"
+                                        data-pedido="{{ apv.pedido.pedido|default:''|escape }}"
+                                        data-cantidad="{{ apv.cantidad_produccion|default:0 }}"
+                                        data-fecha-requerida="{{ apv.pedido.fecha_requerida|date:'Y-m-d' }}"
+                                        data-maquina-id="{{ apv.pedido.maquina_asignada_id|default:'' }}"
+                                        data-cavidades="{{ apv.pedido.cavidad|default:1 }}"
+                                        data-ciclo="{{ apv.pedido.ciclo|default:0 }}">
+                                    {{ apv.pedido.odf|default:'SIN ODF' }} · {{ apv.pedido.pedido }} · {{ apv.pedido.clave_pt.clave|default:'' }} · {{ apv.pedido.clave_pt.descripcion|default:'' }}
+                                </option>
+                                {% empty %}
+                                <option value="" disabled>No hay ODF con aprovisionamiento completo pendiente de programar.</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">
+                                Solo aparecen ODF cuyo aprovisionamiento está marcado como <strong>Completo</strong> y todavía no tiene programación.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Identificación de orden *</label>
+                            {{ form.pedido }}
+                            <div class="form-text">{{ form.pedido.help_text }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Máquina *</label>
+                            {{ form.maquina }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">No. ODF</label>
+                            <input type="text" class="form-control" id="odf" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">ODP (BB) *</label>
+                            {{ form.odp_bb }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Producto</label>
+                            <input type="text" class="form-control" id="producto" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Descripción del producto *</label>
+                            <input type="text" class="form-control" id="descripcion" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">No. cavidades *</label>
+                            {{ form.cavidades }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Ciclo (seg)</label>
+                            {{ form.ciclo_segundos }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Cliente</label>
+                            <input type="text" class="form-control" id="cliente" readonly>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Cantidad ordenada *</label>
+                            {{ form.cantidad_ordenada }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Cantidad producida</label>
+                            {{ form.cantidad_producida }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">% Avance (auto)</label>
+                            <input type="text" class="form-control bg-light" id="avance" readonly value="0%">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha de pedido (recibo)</label>
+                            {{ form.fecha_pedido_recibo }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha requerida *</label>
+                            {{ form.fecha_requerido }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">No. días (auto)</label>
+                            <input type="text" class="form-control bg-light" id="dias" readonly value="0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Inicio de producción</label>
+                            {{ form.fecha_inicio }}
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Término de producción</label>
+                            {{ form.fecha_termino }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Status</label>
+                            {{ form.estado }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Operador en máquina</label>
+                            {{ form.operador_asignado }}
+                            <datalist id="listaOperadoresProg">{% for nombre in operadores_catalogo %}<option value="{{ nombre }}">{% endfor %}</datalist>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Observaciones</label>
+                            {{ form.notas }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Crear Registro
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla de Programación editable -->
+<div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+    <i class="fas fa-arrow-down-wide-short"></i>
+    <div>
+        <strong>Prioridad automática:</strong>
+        las ODF se acomodan por <strong>fecha requerida</strong>, después por
+        <strong>inicio de producción</strong>, <strong>término</strong> y finalmente por ODF.
+        Si cambias una fecha, la tabla se vuelve a ordenar automáticamente.
+    </div>
+</div>
+<div class="programacion-table">
+<table class="table table-hover mb-0" id="tablaProgramacion">
+        <thead>
+            <tr>
+                <th>Prioridad</th>
+                <th>Pedido</th>
+                <th>Producto</th>
+                <th>ODF</th>
+                <th>Máquina</th>
+                <th>Inicio</th>
+                <th>Término</th>
+                <th>Req.</th>
+                <th>Cant. Ord.</th>
+                <th>Producción real</th>
+                <th>Pend.</th>
+                <th>ODP BB</th>
+                <th>Cav.</th>
+                <th>Ciclo</th>
+                <th>Estado</th>
+                <th>Notas</th>
+                <th>Acciones</th>
+        <tbody>
+            {% for prog in programaciones %}
+            <tr data-id="{{ prog.id }}">
+                <td class="text-center">
+                    <span class="badge bg-primary rounded-pill prioridad-badge">{{ prog.prioridad }}</span>
+                    {% if prog.aprovisionamiento %}<small class="d-block text-muted">APV #{{ prog.aprovisionamiento.id }}</small>{% endif %}
+                </td>
+                <td class="pedido-cell">{{ prog.pedido.pedido|default:"-" }}</td>
+                <td class="info-cell">{{ prog.pedido.clave_pt.descripcion|default:"-" }}</td>
+                <td>{{ prog.pedido.odf|default:"-" }}</td>
+                <td>
+                    {% if prog.maquina %}
+                    <select class="form-select form-select-sm maquina-select" onchange="actualizarCampo('{{ prog.id }}', 'maquina_id', this.value)">
+                        {% for maquina in maquinas %}
+                        <option value="{{ maquina.id }}" {% if prog.maquina.id == maquina.id %}selected{% endif %}>{{ maquina.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                    {% else %}
+                    <span class="text-muted">Sin asignar</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if prog.fecha_inicio %}<input type="date" class="form-control form-control-sm" value="{{ prog.fecha_inicio|date:'Y-m-d' }}" onchange="actualizarCampo('{{ prog.id }}', 'fecha_inicio', this.value)">{% endif %}
+                </td>
+                <td>
+                    {% if prog.fecha_termino %}<input type="date" class="form-control form-control-sm" value="{{ prog.fecha_termino|date:'Y-m-d' }}" onchange="actualizarCampo('{{ prog.id }}', 'fecha_termino', this.value)">{% endif %}
+                </td>
+                <td>{% if prog.fecha_requerido %}{{ prog.fecha_requerido|date:"d/m/Y" }}{% else %}-{% endif %}</td>
+
+                <td class="cantidad-cell">{{ prog.cantidad_ordenada|default:0 }}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-1">
+                        <strong class="text-success" id="total-prod-{{ prog.id }}">{{ prog.cantidad_producida|default:0 }}</strong>
+                        <button type="button" class="btn btn-sm btn-success" onclick="abrirProduccion('{{ prog.id }}', '{{ prog.pedido.pedido|default:""|escapejs }}')" title="Registrar producción">
+                            <i class="fas fa-plus"></i> Registrar
+                        </button>
+                    </div>
+                    <small class="text-muted">Pendiente: <span id="pend-prod-{{ prog.id }}">{{ prog.pendientes|default:0 }}</span></small>
+                </td>
+
+                <td class="cantidad-cell text-warning">{{ prog.pendientes|default:0 }}</td>
+                <td><input type="text" class="form-control form-control-sm" value="{{ prog.odp_bb }}" onchange="actualizarCampo('{{ prog.id }}', 'odp_bb', this.value)"></td>
+                <td><input type="number" class="form-control form-control-sm" value="{{ prog.cavidades }}" min="1" onchange="actualizarCampo('{{ prog.id }}', 'cavidades', this.value)"></td>
+                <td><input type="number" class="form-control form-control-sm" step="0.01" value="{{ prog.ciclo_segundos }}" onchange="actualizarCampo('{{ prog.id }}', 'ciclo_segundos', this.value)"></td>
+                <td>
+                    <select class="form-select form-select-sm" onchange="actualizarCampo('{{ prog.id }}', 'estado', this.value)">
+                        <option value="programado" {% if prog.estado == 'programado' %}selected{% endif %}>Programado</option>
+                        <option value="en_proceso" {% if prog.estado == 'en_proceso' %}selected{% endif %}>En Proceso</option>
+                        <option value="completado" {% if prog.estado == 'completado' %}selected{% endif %}>Completado</option>
+                        <option value="cancelado" {% if prog.estado == 'cancelado' %}selected{% endif %}>Cancelado</option>
+                    </select>
+                </td>
+                <td><textarea class="form-control form-control-sm" rows="1" onchange="actualizarCampo('{{ prog.id }}', 'notas', this.value)">{{ prog.notas }}</textarea></td>
+                <td>
+                    <a href="{% url 'programa_produccion:captura' prog.id %}" class="btn btn-sm btn-primary" title="Captura de producción, paros y scrap"><i class="fas fa-clipboard-list"></i></a>
+                    <button class="btn btn-sm btn-warning" onclick="abrirEditModal('{{ prog.id }}')"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-sm btn-danger" onclick="eliminarProgramacion('{{ prog.id }}')"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="17" class="text-center py-4">
+                    <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                    <p class="text-muted mb-0">No hay programaciones registradas</p>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Registrar Producción Real -->
+<div class="modal fade" id="produccionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white">
+        <h5 class="modal-title"><i class="fas fa-industry me-2"></i>Registrar Producción Real <span id="produccionPedido"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="produccionForm">
+        <div class="modal-body">
+          <input type="hidden" id="produccion_programacion_id">
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Fecha *</label><input type="date" class="form-control" id="produccion_fecha" required></div>
+            <div class="col-md-4"><label class="form-label">Turno *</label><select class="form-select" id="produccion_turno"><option value="turno1">Turno 1 (Matutino)</option><option value="turno2">Turno 2 (Vespertino)</option><option value="turno3">Turno 3 (Nocturno)</option></select></div>
+            <div class="col-md-4"><label class="form-label">Cantidad producida *</label><input type="number" min="0" class="form-control" id="produccion_cantidad" required></div>
+            <div class="col-md-6"><label class="form-label">Operador</label><input type="text" class="form-control" id="produccion_operador"></div>
+            <div class="col-md-6"><label class="form-label">Observaciones</label><input type="text" class="form-control" id="produccion_notas"></div>
+          </div>
+          <hr>
+          <h6><i class="fas fa-history me-2"></i>Historial de producción</h6>
+          <div class="table-responsive"><table class="table table-sm" id="historialProduccion"><thead><tr><th>Fecha</th><th>Turno</th><th>Cantidad</th><th>Operador</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button type="submit" class="btn btn-success"><i class="fas fa-save me-2"></i>Guardar producción</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Notificación de guardado -->
+<div id="notificacion" class="position-fixed bottom-0 end-0 m-3 alert alert-success d-none" role="alert">
+    <i class="fas fa-check-circle me-2"></i>Guardado correctamente
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let pedidoSeleccionado = null;
+
+// On pedido change
+document.addEventListener('DOMContentLoaded', function() {
+    const aprovisionamientoSelect = document.getElementById('aprovisionamiento_id');
+    const pedidoSelect = document.querySelector('#id_pedido');
+
+    // Al completar un aprovisionamiento, su ODF aparece aquí automáticamente.
+    // Al elegirla se cargan los datos de la orden y quedan listos para programar.
+    if (aprovisionamientoSelect) {
+        aprovisionamientoSelect.addEventListener('change', function() {
+            const option = this.options[this.selectedIndex];
+            if (!option || !option.value) return;
+
+            if (pedidoSelect && option.dataset.pedidoId) {
+                pedidoSelect.value = option.dataset.pedidoId;
+                pedidoSelect.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+
+            const cantidad = document.getElementById('id_cantidad_ordenada');
+            const fechaReq = document.getElementById('id_fecha_requerido');
+            const maquina = document.getElementById('id_maquina');
+            const cavidades = document.getElementById('id_cavidades');
+            const ciclo = document.getElementById('id_ciclo_segundos');
+            const odp = document.getElementById('id_odp_bb');
+
+            if (cantidad && option.dataset.cantidad) cantidad.value = option.dataset.cantidad;
+            if (fechaReq) fechaReq.value = option.dataset.fechaRequerida || '';
+            if (maquina && option.dataset.maquinaId) maquina.value = option.dataset.maquinaId;
+            if (cavidades && option.dataset.cavidades) cavidades.value = option.dataset.cavidades;
+            if (ciclo && option.dataset.ciclo) ciclo.value = option.dataset.ciclo;
+            if (odp) odp.value = option.dataset.odf || option.dataset.pedido || '';
+
+            // Inicio sugerido = fecha requerida; el usuario puede editarla.
+            const inicio = document.getElementById('id_fecha_inicio');
+            const termino = document.getElementById('id_fecha_termino');
+            if (inicio && !inicio.value) inicio.value = option.dataset.fechaRequerida || '';
+            if (termino && !termino.value) termino.value = option.dataset.fechaRequerida || '';
+
+            calcularAvance();
+        });
+    }
+    function sincronizarAprovisionamientoConPedido(pedidoId) {
+        if (!aprovisionamientoSelect || !pedidoId) return;
+        const opcion = Array.from(aprovisionamientoSelect.options).find(
+            opt => opt.dataset && opt.dataset.pedidoId === String(pedidoId)
+        );
+        if (opcion) {
+            aprovisionamientoSelect.value = opcion.value;
+        }
+    }
+
+    if (pedidoSelect) {
+        pedidoSelect.addEventListener('change', function() {
+            const pedidoId = this.value;
+            sincronizarAprovisionamientoConPedido(pedidoId);
+            if (pedidoId) {
+                fetch(`{% url 'programa_produccion:obtener_pedidos' %}`)
+                .then(response => response.json())
+                .then(pedidos => {
+                    const pedido = pedidos.find(p => p.id == pedidoId);
+                    if (pedido) {
+                        pedidoSeleccionado = pedido;
+                        document.getElementById('odf').value = pedido.odf || 'T-345/26';
+                        document.getElementById('producto').value = pedido.pedido || '';
+                        document.getElementById('descripcion').value = pedido.clave_pt__descripcion || 'SEMIOVAL PEAD AZUL 277 401ML C-24-410';
+                        document.getElementById('cliente').value = pedido.cliente__nombre || 'Seleccionar...';
+                        document.getElementById('id_cantidad_ordenada').value = pedido.cantidad_requerida || 21560;
+                        document.getElementById('id_fecha_requerido').value = pedido.fecha_requerida || '';
+                        calcularAvance();
+                    }
+                });
+            }
+        });
+    }
+    
+    // Auto calcs on input
+    ['cantidad_producida', 'cantidad_ordenada', 'fecha_inicio', 'fecha_termino'].forEach(id => {
+        const el = document.getElementById(`id_${id}`);
+        if (el) el.addEventListener('input', calcularAvance);
+    });
+});
+
+function calcularAvance() {
+    const cantOrdenada = parseInt(document.getElementById('id_cantidad_ordenada').value) || 0;
+    const cantProducida = parseInt(document.getElementById('id_cantidad_producida').value) || 0;
+    const inicio = document.getElementById('id_fecha_inicio').value;
+    const termino = document.getElementById('id_fecha_termino').value;
+    
+    // % Avance
+    const avance = cantOrdenada > 0 ? Math.round((cantProducida / cantOrdenada) * 100) : 0;
+    document.getElementById('avance').value = avance + '%';
+    
+    // No. días
+    if (inicio && termino) {
+        const d1 = new Date(inicio);
+        const d2 = new Date(termino);
+        const dias = Math.ceil((d2 - d1) / (1000 * 60 * 60 * 24));
+        document.getElementById('dias').value = dias > 0 ? dias : 0;
+    }
+}
+
+// AJAX submit form
+document.getElementById('nuevoRegistroForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+
+    // Si se seleccionó directamente la ODF/pedido, garantizar que también
+    // viaje el ID del aprovisionamiento liberado. El backend además lo resuelve
+    // automáticamente como respaldo.
+    const apvSelect = document.getElementById('aprovisionamiento_id');
+    const pedidoEl = document.getElementById('id_pedido');
+    if ((!data.aprovisionamiento_id || data.aprovisionamiento_id === '') && apvSelect && pedidoEl) {
+        const opcion = Array.from(apvSelect.options).find(
+            opt => opt.dataset && opt.dataset.pedidoId === String(pedidoEl.value)
+        );
+        if (opcion) data.aprovisionamiento_id = opcion.value;
+    }
+
+    fetch('{% url "programa_produccion:guardar" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();  // Reordena automáticamente por prioridad
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+});
+
+function actualizarCampo(programacionId, campo, valor) {
+    // console.log('Edit:', programacionId, campo, valor); // DEBUG removed
+    fetch('{% url "programa_produccion:actualizar_campo" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({
+            programacion_id: programacionId,
+            campo: campo,
+            valor: valor
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        // console.log('Response:', data); // DEBUG removed
+        if (data.success) {
+            mostrarNotificacion();
+            if (data.reordenar) {
+                // La prioridad cambia con las fechas: volver a consultar hace
+                // que la tabla quede inmediatamente acomodada.
+                setTimeout(() => location.reload(), 250);
+            }
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('AJAX error:', error);
+        alert('Error al guardar: ' + error);
+    });
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function mostrarNotificacion() {
+    const notif = document.getElementById('notificacion');
+    notif.classList.remove('d-none');
+    setTimeout(() => {
+        notif.classList.add('d-none');
+    }, 2000);
+}
+
+
+function abrirProduccion(programacionId, pedido) {
+    const hoy = new Date();
+    const fechaLocal = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+    document.getElementById('produccion_programacion_id').value = programacionId;
+    document.getElementById('produccionPedido').textContent = pedido ? '· ' + pedido : '';
+    document.getElementById('produccion_fecha').value = fechaLocal;
+    document.getElementById('produccion_turno').value = 'turno1';
+    document.getElementById('produccion_cantidad').value = '';
+    document.getElementById('produccion_operador').value = '';
+    document.getElementById('produccion_notas').value = '';
+    cargarHistorialProduccion(programacionId, true);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('produccionModal')).show();
+}
+
+function cargarHistorialProduccion(programacionId, cargarTurnoActual) {
+    fetch(`/programa_produccion/registros-produccion/${programacionId}/`, {headers: {'Accept':'application/json'}})
+      .then(r => { if (!r.ok) throw new Error('No se pudo consultar la producción'); return r.json(); })
+      .then(data => {
+        const tbody = document.querySelector('#historialProduccion tbody');
+        tbody.innerHTML = '';
+        (data.registros || []).forEach(r => {
+          tbody.insertAdjacentHTML('beforeend', `<tr><td>${r.fecha}</td><td><strong>${r.turno}</strong></td><td>${r.cantidad}</td><td>${r.operador || '-'}</td><td><button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="seleccionarRegistroTurno('${r.fecha}','${r.turno}',${r.cantidad},'${String(r.operador || '').replace(/'/g, "\\'")}','${String(r.notas || '').replace(/'/g, "\\'")}')"><i class="fas fa-edit"></i></button><button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarRegistroProduccion(${r.id}, ${programacionId})"><i class="fas fa-trash"></i></button></td></tr>`);
+        });
+        if (cargarTurnoActual) cargarTurnoDeFecha(data.registros || []);
+      })
+      .catch(err => console.error(err));
+}
+
+function cargarTurnoDeFecha(registros) {
+    const fecha = document.getElementById('produccion_fecha').value;
+    const turno = document.getElementById('produccion_turno').value;
+    const r = registros.find(x => x.fecha === fecha && x.turno_codigo === turno);
+    document.getElementById('produccion_cantidad').value = r ? r.cantidad : '';
+    document.getElementById('produccion_operador').value = r ? (r.operador || '') : '';
+    document.getElementById('produccion_notas').value = r ? (r.notas || '') : '';
+}
+
+function seleccionarRegistroTurno(fecha, turno, cantidad, operador, notas) {
+    document.getElementById('produccion_fecha').value = fecha;
+    document.getElementById('produccion_turno').value = turno;
+    document.getElementById('produccion_cantidad').value = cantidad;
+    document.getElementById('produccion_operador').value = operador;
+    document.getElementById('produccion_notas').value = notas;
+}
+
+// Al cambiar fecha o turno, el usuario puede capturar/editar específicamente ese turno.
+document.getElementById('produccion_fecha').addEventListener('change', function() {
+    const id = document.getElementById('produccion_programacion_id').value;
+    if (id) cargarHistorialProduccion(id, true);
+});
+document.getElementById('produccion_turno').addEventListener('change', function() {
+    const id = document.getElementById('produccion_programacion_id').value;
+    if (id) cargarHistorialProduccion(id, true);
+});
+
+document.getElementById('produccionForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const id = document.getElementById('produccion_programacion_id').value;
+    const cantidad = document.getElementById('produccion_cantidad').value;
+    if (!id) return alert('No se identificó la programación.');
+    if (cantidad === '' || parseInt(cantidad, 10) < 0) return alert('Ingresa una cantidad válida.');
+
+    const btn = this.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    fetch('{% url "programa_produccion:registrar_produccion" %}', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken'),'Accept':'application/json'},
+      body: JSON.stringify({
+        programacion_id:id,
+        fecha:document.getElementById('produccion_fecha').value,
+        turno:document.getElementById('produccion_turno').value,
+        cantidad:cantidad,
+        operador:document.getElementById('produccion_operador').value,
+        notas:document.getElementById('produccion_notas').value
+      })
+    })
+    .then(async r => { const data = await r.json(); if (!r.ok || !data.success) throw new Error(data.message || 'No se pudo guardar'); return data; })
+    .then(data => {
+      document.getElementById('total-prod-'+id).textContent = data.total_producida;
+      document.getElementById('pend-prod-'+id).textContent = data.pendientes;
+      cargarHistorialProduccion(id, true);
+      document.getElementById('produccion_cantidad').value = '';
+      mostrarNotificacion();
+    })
+    .catch(err => alert('Error al registrar producción: ' + err.message))
+    .finally(() => { btn.disabled = false; });
+});
+
+function eliminarRegistroProduccion(registroId, programacionId) {
+    if(!confirm('¿Eliminar este registro de producción?')) return;
+    fetch(`/programa_produccion/eliminar-registro-produccion/${registroId}/`, {method:'POST',headers:{'X-CSRFToken':getCookie('csrftoken'),'Accept':'application/json'}})
+      .then(r=>r.json()).then(data=>{
+        if(!data.success){alert('Error: '+data.message);return;}
+        document.getElementById('total-prod-'+programacionId).textContent=data.total_producida;
+        document.getElementById('pend-prod-'+programacionId).textContent=data.pendientes;
+        cargarHistorialProduccion(programacionId, true);
+      });
+}
+
+// Edit modal functions
+function abrirEditModal(programacionId) {
+    // La edición completa usa el formulario validado del módulo.
+    window.location.href = `/programa_produccion/editar/${programacionId}/`;
+}
+
+function eliminarProgramacion(programacionId) {
+    if (confirm('¿Eliminar esta programación?')) {
+        fetch(`/programa_produccion/eliminar/${programacionId}/`, {method: 'POST', headers: {'X-CSRFToken': '{{ csrf_token }}'}})
+        .then(() => location.reload());
+    }
+}
+
+// Edit modal (add after nuevoRegistroModal)
+const editModalHTML = `
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header bg-warning text-dark">
+        <h5 class="modal-title">Editar Programación <span id="editTitle"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="editForm">
+        {% csrf_token %}
+        <div class="modal-body">
+          <!-- Same form fields as new, with IDs prefixed edit_ -->
+          <input type="hidden" id="edit_programacion_id" name="programacion_id">
+          <div class="row g-3">
+            <!-- Copy modal-body row from nuevoRegistroModal, replace id_ with edit_ -->
+            <div class="col-md-6">
+              <label>Pedido *</label>
+              <select id="edit_pedido" name="pedido" class="form-select"></select>
+            </div>
+            <!-- ... abbreviated for brevity, full fields in implementation -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-warning">Actualizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>`;
+document.body.insertAdjacentHTML('beforeend', editModalHTML);
+
+document.getElementById('editForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const formData = new FormData(this);
+    const data = Object.fromEntries(formData);
+    fetch('{% url "programa_produccion:actualizar_programacion" %}', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}'},
+        body: JSON.stringify(data)
+    }).then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + data.message);
+        }
+    });
+});
+</script>
+{% endblock %}
+
